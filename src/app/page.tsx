@@ -14,7 +14,8 @@ const sections: { title: string; key: keyof CharacterCard }[] = [
   { title: "Хобби", key: "hobbies" },
   { title: "Фобии", key: "phobias" },
   { title: "Инвентарь", key: "inventory" },
-  { title: "Интересные факты", key: "facts" },
+  { title: "Факты", key: "facts" },
+  { title: "Интересные факты", key: "habits" },
   { title: "Мотивы", key: "motives" },
   { title: "Семейное положение", key: "maritalStatus" },
 ];
@@ -89,7 +90,8 @@ export default function Home() {
       `Хобби: ${character.hobbies.join("; ")}`,
       `Фобии: ${character.phobias.join("; ")}`,
       `Инвентарь: ${character.inventory.join("; ")}`,
-      `Интересные факты: ${character.facts.join("; ")}`,
+      `Факты: ${character.facts.join("; ")}`,
+      `Интересные факты: ${character.habits.join("; ")}`,
       `Мотивы: ${character.motives.join("; ")}`,
       `Семейное положение: ${character.maritalStatus}`,
       `Спецкарты: ${character.specialCards.map((c) => `${c.name} — ${c.description}`).join("; ")}`,
@@ -137,11 +139,11 @@ export default function Home() {
         message = "Внешность изменена.";
         break;
       case "habit_positive_random":
-        updated.facts = [...updated.facts, pick(activeTexts.habits.positive)];
+        updated.habits = [pick(activeTexts.habits.positive)];
         message = "Интересный факт добавлен.";
         break;
       case "habit_negative_random":
-        updated.facts = [...updated.facts, pick(activeTexts.habits.negative)];
+        updated.habits = [pick(activeTexts.habits.negative)];
         message = "Интересный факт добавлен.";
         break;
       case "health_random":
