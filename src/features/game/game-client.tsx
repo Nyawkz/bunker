@@ -55,8 +55,36 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   const shareUrl = room ? `https://shelter-sonara.vercel.app/code/${room.code}` : "";
 
   useEffect(() => {
-    setLoading(false);
+    let cancelled = false;
     if (mode === "join" && routeCode) setRoomCode(routeCode.toUpperCase());
+    const restore = async () => {
+      try {
+        const { user } = await ensureAnonymousSession();
+        const activeCode = sessionStorage.getItem("shelter-sonara-active-code");
+        if (activeCode) {
+          const { room: row, players } = await loadOnlineRoom(activeCode);
+          const state = row.state as unknown as Room;
+          if (!cancelled) {
+            setLocalPlayerId(user.id);
+            setRoom({
+              ...state,
+              code: row.code,
+              hostId: row.host_user_id,
+              hostName: row.host_name,
+              status: row.status,
+              settings: { ...state.settings, ...(row.settings as GameSettings) },
+              players: players.map(p => ({ id: p.user_id, name: p.display_name, alive: p.is_alive })),
+            });
+          }
+        }
+      } catch {
+        // A missing or expired room should not block joining another room.
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void restore();
+    return () => { cancelled = true; };
   }, [mode, routeCode]);
 
   useEffect(() => {
