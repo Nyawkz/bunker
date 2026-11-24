@@ -155,6 +155,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
         <><label>Код комнаты<input value={roomCode} onChange={e => setRoomCode(e.target.value.toUpperCase())} placeholder="A1B2C3" maxLength={6}/></label><label>Твоё имя<input value={playerName} onChange={e => setPlayerName(e.target.value)} placeholder="Как тебя называть?" maxLength={24}/></label><button className="primary" onClick={joinRoom}>Войти в комнату</button></>}
         {notice && <p className="game-notice">{notice}</p>}
         {mode === "join" && <p className="game-muted">Вход по QR-коду откроет эту же страницу с уже заполненным кодом.</p>}
+        {mode === "create" ? <Link className="game-back" href="/join">У меня есть код комнаты →</Link> : <Link className="game-back" href="/play">Создать свою комнату →</Link>}
       </section>
     </main>
   );
