@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { generateCharacter } from "@/features/characters/character-generator";
 import type { CharacterCard } from "@/features/characters/character-schema";
 import { CHARACTER_PACKS, type CharacterPackId } from "../../../Texts";
 import { ensureAnonymousSession } from "@/lib/supabase/client";
-import { createOnlineRoom, joinOnlineRoom, loadOnlineRoom, saveOnlineLobby, subscribeOnlineRoom } from "@/features/game/supabase-room";
+import {
+  createOnlineRoom, joinOnlineRoom, loadOnlineRoom, saveOnlineLobby, subscribeOnlineRoom,
+  saveMyGameCharacter, loadMyGameCharacter, revealMyGameCard, castOnlineGameVote,
+  getOnlineGameVoteTally, revealEliminatedOnlinePlayer, getOnlineGameVoteProgress,
+} from "@/features/game/supabase-room";
 
 type Player = { id: string; name: string; character?: CharacterCard; alive: boolean };
 type GameSettings = { packs: CharacterPackId[]; turnOrder: string[]; maxPlayers: number; roomPassword?: string };
@@ -14,6 +18,7 @@ type Room = {
   code: string; hostId: string; hostName: string; players: Player[]; settings: GameSettings;
   status: "lobby" | "playing" | "finished"; revealLimit: number; revealedCards: Record<string, string[]>; voteIndex: number;
   votes: Record<string, string>; runoff: string[] | null; log: string[];
+  revealedValues?: Record<string, Record<string, unknown>>;
 };
 const STORAGE = "shelter-sonara-room:";
 const CATEGORIES: { key: keyof CharacterCard; label: string }[] = [
@@ -48,7 +53,8 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   const [notice, setNotice] = useState("");
   const [localPlayerId, setLocalPlayerId] = useState("");
   const [selectedVote, setSelectedVote] = useState("");
-  const [activeVoterId, setActiveVoterId] = useState("");
+  const [voteProgress, setVoteProgress] = useState({ alive: 0, voted: 0 });
+  const characterInitRef = useRef("");
   const [loading, setLoading] = useState(true);
   const [qrOpen, setQrOpen] = useState(false);
   const isHost = !!room && room.hostId === localPlayerId;
@@ -62,8 +68,13 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
         const { user } = await ensureAnonymousSession();
         const activeCode = sessionStorage.getItem("shelter-sonara-active-code");
         if (activeCode && (!routeCode || activeCode === routeCode.toUpperCase())) {
-          const { room: row, players } = await loadOnlineRoom(activeCode);
+          const { room: row, players, revealedCards } = await loadOnlineRoom(activeCode);
           const state = row.state as unknown as Room;
+          const ownCharacter = row.status === "lobby" ? null : await loadMyGameCharacter(activeCode).catch(() => null);
+          const revealedValues = revealedCards.reduce((acc, card) => {
+            acc[card.user_id] = { ...(acc[card.user_id] ?? {}), [card.category_key]: card.value };
+            return acc;
+          }, {} as Record<string, Record<string, unknown>>);
           if (!cancelled) {
             setLocalPlayerId(user.id);
             setRoom({
@@ -73,7 +84,9 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
               hostName: row.host_name,
               status: row.status,
               settings: { ...state.settings, ...(row.settings as GameSettings) },
-              players: players.map(p => ({ id: p.user_id, name: p.display_name, alive: p.is_alive })),
+              players: players.map(p => ({ id: p.user_id, name: p.display_name, alive: p.is_alive, character: p.character ?? (p.user_id === user.id ? ownCharacter as CharacterCard | null : undefined) ?? undefined })),
+              revealedValues,
+              revealedCards: Object.fromEntries(Object.entries(revealedValues).map(([id, values]) => [id, Object.keys(values)])),
             });
           }
         }
@@ -93,8 +106,13 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   }, [room]);
 
   useEffect(() => {
-    if (!room || room.status !== "lobby" || room.hostId !== localPlayerId) return;
-    const publicState = { ...room, players: room.players.map(({ character: _character, ...player }) => player) };
+    if (!room || room.hostId !== localPlayerId) return;
+    const publicState = {
+      ...room,
+      votes: {},
+      revealedValues: undefined,
+      players: room.players.map(({ character: _character, ...player }) => player),
+    };
     void saveOnlineLobby(room.code, room.settings as unknown as Record<string, unknown>, publicState as unknown as Record<string, unknown>)
       .catch(error => setNotice(error instanceof Error ? error.message : "Не удалось синхронизировать комнату."));
   }, [room, localPlayerId]);
@@ -102,22 +120,56 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   useEffect(() => {
     if (!room) return;
     return subscribeOnlineRoom(room.code, () => {
-      void loadOnlineRoom(room.code).then(({ room: row, players }) => {
+      void Promise.all([loadOnlineRoom(room.code), loadMyGameCharacter(room.code).catch(() => null)]).then(([loaded, ownCharacter]) => {
+        const { room: row, players, revealedCards } = loaded;
+        const revealedValues = revealedCards.reduce((acc, card) => {
+          acc[card.user_id] = { ...(acc[card.user_id] ?? {}), [card.category_key]: card.value };
+          return acc;
+        }, {} as Record<string, Record<string, unknown>>);
         setRoom(current => {
           if (!current || current.code !== row.code) return current;
           const state = row.state as unknown as Room;
           const next: Room = {
             ...state, code: row.code, hostId: row.host_user_id, hostName: row.host_name, status: row.status,
             settings: { ...state.settings, ...(row.settings as GameSettings) },
-            players: players.map(p => ({ id: p.user_id, name: p.display_name, alive: p.is_alive })),
+            players: players.map(p => ({
+              id: p.user_id, name: p.display_name, alive: p.is_alive,
+              character: p.character ?? (p.user_id === localPlayerId ? ownCharacter as CharacterCard | null : null) ?? undefined,
+            })),
+            revealedValues,
+            revealedCards: Object.fromEntries(Object.entries(revealedValues).map(([id, values]) => [id, Object.keys(values)])),
           };
           return JSON.stringify(current) === JSON.stringify(next) ? current : next;
         });
+        if (room.status === "playing") {
+          void getOnlineGameVoteProgress(room.code, room.voteIndex).then(setVoteProgress).catch(() => undefined);
+        }
       }).catch(error => setNotice(error instanceof Error ? error.message : "Потеряно соединение с комнатой."));
     });
-  }, [room?.code]);
+  }, [room?.code, localPlayerId]);
 
   const alive = room?.players.filter(p => p.alive) ?? [];
+
+  useEffect(() => {
+    if (!room || room.status !== "playing" || !localPlayerId) return;
+    const me = room.players.find(player => player.id === localPlayerId);
+    if (!me || !me.alive || me.character || characterInitRef.current === room.code) return;
+    characterInitRef.current = room.code;
+    void (async () => {
+      try {
+        const existing = await loadMyGameCharacter(room.code);
+        const character = existing ?? generateCharacter(room.settings.packs);
+        if (!existing) await saveMyGameCharacter(room.code, character as unknown as Record<string, unknown>);
+        setRoom(current => current ? {
+          ...current,
+          players: current.players.map(player => player.id === localPlayerId ? { ...player, character: character as CharacterCard } : player),
+        } : current);
+      } catch (error) {
+        characterInitRef.current = "";
+        setNotice(error instanceof Error ? error.message : "Не удалось загрузить личную карту персонажа.");
+      }
+    })();
+  }, [room?.code, room?.status, room?.players.find(player => player.id === localPlayerId)?.character, localPlayerId]);
   
 
   async function createRoom() {
@@ -177,60 +229,84 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     if (!room || !isHost || room.status !== "lobby") return;
     setRoom({ ...room, settings: { ...room.settings, ...patch } });
   }
-  function startGame() {
+  async function startGame() {
     if (!room || !isHost || room.players.length < 2) { setNotice("Для начала нужно минимум два игрока."); return; }
     const manualOrder = room.settings.turnOrder.filter(id => room.players.some(p => p.id === id));
     const order = manualOrder.length ? [...manualOrder, ...room.players.filter(p => !manualOrder.includes(p.id)).map(p => p.id)] : shuffle(room.players.map(p => p.id));
-    const players = room.players.map(p => ({ ...p, character: generateCharacter(room.settings.packs), alive: true }));
-    const orderedPlayers: Player[] = order.flatMap(id => { const found = players.find(p => p.id === id); return found ? [found] : []; });
-    setRoom({ ...room, players: orderedPlayers, status: room.players.length <= survivorsTarget(room.players.length) ? "finished" : "playing", revealLimit: 3, revealedCards: Object.fromEntries(players.map(p => [p.id, []])), votes: {}, runoff: null, voteIndex: 0, log: [...room.log, room.players.length <= survivorsTarget(room.players.length) ? "Игроков уже не больше целевого состава. Партия завершена без изгнаний." : "Партия началась. Каждый игрок может самостоятельно открыть до трёх характеристик своей карты."] });
-  }
-  function revealCard(playerId: string, categoryKey: string) {
-    if (!room || room.status !== "playing") return;
-    if (playerId !== localPlayerId) return;
-    const player = room.players.find(p => p.id === playerId);
-    if (!player || !player.alive) return;
-    const current = room.revealedCards[playerId] ?? [];
-    if (current.includes(categoryKey)) return;
-    if (current.length >= room.revealLimit) {
-      setNotice(`На этом этапе можно открыть не больше ${room.revealLimit} характеристик. Дождитесь следующего голосования.`);
-      return;
-    }
-    setRoom({ ...room, revealedCards: { ...room.revealedCards, [playerId]: [...current, categoryKey] }, log: [...room.log, `${player.name} открыл характеристику «${CATEGORIES.find(c => String(c.key) === categoryKey)?.label ?? categoryKey}».`] });
+    const orderedPlayers: Player[] = order.flatMap(id => {
+      const found = room.players.find(p => p.id === id);
+      return found ? [{ id: found.id, name: found.name, alive: true }] : [];
+    });
+    const next: Room = {
+      ...room, players: orderedPlayers, status: "playing", revealLimit: 3,
+      revealedCards: {}, revealedValues: {}, votes: {}, runoff: null, voteIndex: 0,
+      log: [...room.log, "Партия началась. Каждый игрок получает личную карту и может открыть до трёх характеристик."],
+    };
+    setRoom(next);
     setNotice("");
   }
-
-  function castVote() {
-    if (!room || !selectedVote || !localPlayerId || room.status !== "playing") return;
-    const voterId = isHost && activeVoterId ? activeVoterId : localPlayerId;
-    if (!alive.some(p => p.id === voterId)) { setNotice("Выбывший игрок не может голосовать."); return; }
-    if (room.votes[voterId]) { setNotice("Этот игрок уже проголосовал. Сбрось голоса, чтобы изменить выбор."); return; }
-    if (room.runoff && !room.runoff.includes(selectedVote)) return;
-    setRoom({ ...room, votes: { ...room.votes, [voterId]: selectedVote } });
-    setSelectedVote(""); setNotice("Голос записан. Можно голосовать за себя. В локальном прототипе данные не синхронизируются между устройствами.");
+  async function revealCard(playerId: string, categoryKey: string) {
+    if (!room || room.status !== "playing" || playerId !== localPlayerId) return;
+    const player = room.players.find(p => p.id === playerId);
+    if (!player || !player.alive || !player.character) return;
+    try {
+      const value = await revealMyGameCard(room.code, categoryKey);
+      setRoom(current => current ? {
+        ...current,
+        revealedCards: { ...current.revealedCards, [playerId]: [...(current.revealedCards[playerId] ?? []), categoryKey] },
+        revealedValues: { ...(current.revealedValues ?? {}), [playerId]: { ...(current.revealedValues?.[playerId] ?? {}), [categoryKey]: value } },
+        log: [...current.log, `${player.name} открыл характеристику «${CATEGORIES.find(c => String(c.key) === categoryKey)?.label ?? categoryKey}».`],
+      } : current);
+      setNotice("");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Не удалось раскрыть характеристику.");
+    }
   }
-  function resolveVote() {
+
+  async function castVote() {
+    if (!room || !selectedVote || !localPlayerId || room.status !== "playing") return;
+    if (!alive.some(p => p.id === localPlayerId)) { setNotice("Выбывший игрок не может голосовать."); return; }
+    try {
+      await castOnlineGameVote(room.code, selectedVote, room.voteIndex);
+      setSelectedVote("");
+      const progress = await getOnlineGameVoteProgress(room.code, room.voteIndex);
+      setVoteProgress(progress);
+      setNotice("Голос принят. Выбор других игроков скрыт до подведения итогов.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Не удалось записать голос.");
+    }
+  }
+  async function resolveVote() {
     if (!room || !isHost) return;
-    const submittedVotes = alive.filter(p => Object.prototype.hasOwnProperty.call(room.votes, p.id)).length;
-    if (submittedVotes < alive.length) {
-      setNotice(`Ждём голоса: ${submittedVotes} из ${alive.length}. Временного лимита нет.`);
+    let tally: Record<string, number>;
+    try {
+      const result = await getOnlineGameVoteTally(room.code, room.voteIndex);
+      tally = result.votes;
+      setVoteProgress({ alive: result.total, voted: result.total });
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Не удалось получить результаты голосования.");
       return;
     }
-    const tally: Record<string, number> = {};
-    Object.values(room.votes).forEach(id => { tally[id] = (tally[id] ?? 0) + 1; });
     const entries = Object.entries(tally);
     if (!entries.length) { setNotice("Пока нет голосов."); return; }
     const max = Math.max(...entries.map(([, n]) => n));
     const leaders = entries.filter(([, n]) => n === max).map(([id]) => id);
     if (leaders.length > 1 && (!room.runoff || leaders.some(id => !room.runoff!.includes(id)))) {
       setRoom({ ...room, runoff: leaders, votes: {}, log: [...room.log, "Ничья. Назначено повторное голосование между лидерами."] });
+      setVoteProgress({ alive: alive.length, voted: 0 });
       setNotice("Ничья: проведите повторное голосование между игроками с равным числом голосов.");
       return;
     }
-    if (leaders.length > 1) { setNotice("Повторное голосование снова завершилось ничьей. Проведите ещё один тур между этими игроками."); setRoom({ ...room, votes: {} }); return; }
+    if (leaders.length > 1) { setNotice("Повторное голосование снова завершилось ничьей. Проведите ещё один тур между этими игроками."); setRoom({ ...room, votes: {} }); setVoteProgress({ alive: alive.length, voted: 0 }); return; }
     const eliminatedId = leaders[0];
     const eliminated = room.players.find(p => p.id === eliminatedId);
     if (!eliminated) return;
+    try {
+      await revealEliminatedOnlinePlayer(room.code, eliminatedId);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Не удалось раскрыть карту выбывшего игрока.");
+      return;
+    }
     const players = room.players.map(p => p.id === eliminatedId ? { ...p, alive: false } : p);
     const remaining = players.filter(p => p.alive).length;
     const target = survivorsTarget(room.players.length);
@@ -241,9 +317,9 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       const add = nextReveal(room.voteIndex);
       setRoom({ ...room, players, votes: {}, runoff: null, voteIndex: room.voteIndex + 1, revealLimit: Math.min(CATEGORIES.length, room.revealLimit + add), log: [...log, `Каждый игрок может открыть ещё ${add} ${add === 1 ? "характеристику" : "характеристики"} на следующем этапе.`] });
     }
+    setVoteProgress({ alive: Math.max(0, remaining), voted: 0 });
     setNotice("");
   }
-  function resetVotes() { if (room && isHost) setRoom({ ...room, votes: {} }); }
 
   if (loading) return <main className="game-shell">Загрузка…</main>;
   if (!room) return (
@@ -284,23 +360,22 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       {room.status !== "lobby" && <>
         <section className="game-panel game-status-bar"><div><span className="small-label">ОСТАЛОСЬ ИГРОКОВ</span><strong>{alive.length}</strong></div><div><span className="small-label">ЦЕЛЬ ВЫЖИВШИХ</span><strong>{survivorsTarget(room.players.length)}</strong></div><div><span className="small-label">ЛИМИТ ОТКРЫТИЙ</span><strong>{room.revealLimit}</strong></div></section>
         {room.status === "playing" && <section className="game-panel">
-          <div className="game-panel-head"><div><span className="small-label">ЭТАП {room.voteIndex+1}</span><h2>{room.runoff ? "Повторное голосование" : "Обсуждение и голосование"}</h2></div><span className="room-code-large">{alive.filter(p => room.votes[p.id]).length}/{alive.length}</span></div>
-          <p className="game-muted">{room.runoff ? "Голосовать можно только между игроками с равным числом голосов." : "Время и порядок голосования не ограничены. Каждый выживший выбирает одного кандидата, включая самого себя."}</p>
+          <div className="game-panel-head"><div><span className="small-label">ЭТАП {room.voteIndex+1}</span><h2>{room.runoff ? "Повторное голосование" : "Обсуждение и голосование"}</h2></div><span className="room-code-large">{voteProgress.voted}/{voteProgress.alive || alive.length}</span></div>
+          <p className="game-muted">{room.runoff ? "Голосовать можно только между игроками с равным числом голосов." : "Время и порядок голосования не ограничены. Каждый выживший выбирает одного кандидата, включая самого себя."} Голоса анонимны до подведения итогов.</p>
           <div className="vote-grid">{alive.filter(p=>(!room.runoff || room.runoff.includes(p.id))).map(p=><button className={selectedVote===p.id?"vote-choice selected":"vote-choice"} key={p.id} onClick={()=>setSelectedVote(p.id)}><b>{p.name}</b><span>{room.votes[p.id] ? "Голос получен" : "Кандидат"}</span></button>)}</div>
-          {isHost && <label className="test-voter-select">Голос от имени игрока<select value={activeVoterId || localPlayerId} onChange={e=>{setActiveVoterId(e.target.value);setSelectedVote("");}}>{alive.map(p=><option key={p.id} value={p.id}>{p.name}{p.id===localPlayerId?" (ты)":""}</option>)}</select></label>}
           <button className="primary" onClick={castVote} disabled={!selectedVote}>Подтвердить голос</button>
-          {isHost && <div className="host-actions"><button className="secondary" onClick={resetVotes}>Сбросить голоса</button><button className="primary" onClick={resolveVote}>Подвести итоги голосования</button></div>}
+          {isHost && <div className="host-actions"><button className="primary" onClick={resolveVote}>Подвести итоги голосования</button></div>}
           {notice && <p className="game-notice">{notice}</p>}
         </section>}
         <section className="game-panel">
           <div className="game-panel-head"><div><span className="small-label">ОБЩАЯ ТАБЛИЦА</span><h2>Карты игроков</h2></div><span className="game-muted">Каждый игрок открывает только собственные характеристики · лимит увеличивается после голосования</span></div>
-          <div className="game-table-wrap"><table className="game-table"><thead><tr><th>Характеристика</th>{room.players.map(p=><th key={p.id} className={!p.alive?"is-out":""}>{p.name}{!p.alive&&<small>ИЗГНАН</small>}</th>)}</tr></thead><tbody>{CATEGORIES.map(cat=><tr key={cat.key}><th>{cat.label}</th>{room.players.map(p=>{const revealed=!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key));const value=p.character?asText(p.character[cat.key],cat.key):"—";const canReveal=room.status==="playing"&&p.alive&&!revealed&&p.id===localPlayerId;return <td key={p.id} className={!p.alive?"is-out":revealed?"is-open":"is-closed"}>{revealed?value:canReveal?<button className="reveal-cell-button" onClick={()=>revealCard(p.id,String(cat.key))}>+ Раскрыть</button>:"Скрыто"}</td>})}</tr>)}</tbody></table></div>
+          <div className="game-table-wrap"><table className="game-table"><thead><tr><th>Характеристика</th>{room.players.map(p=><th key={p.id} className={!p.alive?"is-out":""}>{p.name}{!p.alive&&<small>ИЗГНАН</small>}</th>)}</tr></thead><tbody>{CATEGORIES.map(cat=><tr key={cat.key}><th>{cat.label}</th>{room.players.map(p=>{const revealed=!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key));const rawValue=p.alive?room.revealedValues?.[p.id]?.[String(cat.key)]:p.character?.[cat.key];const value=rawValue!==undefined?asText(rawValue,cat.key):"—";const canReveal=room.status==="playing"&&p.alive&&!revealed&&p.id===localPlayerId;return <td key={p.id} className={!p.alive?"is-out":revealed?"is-open":"is-closed"}>{revealed?value:canReveal?<button className="reveal-cell-button" onClick={()=>revealCard(p.id,String(cat.key))}>+ Раскрыть</button>:"Скрыто"}</td>})}</tr>)}</tbody></table></div>
           {room.status==="finished"&&<div className="winner-note"><span className="small-label">СОСТАВ УБЕЖИЩА</span><h3>{alive.map(p=>p.name).join(", ")}</h3><p>Партия завершена. Все карты изгнанных игроков открыты.</p></div>}
         </section>
         <section className="game-panel"><div className="game-panel-head"><div><span className="small-label">ЖУРНАЛ</span><h2>Ход партии</h2></div></div><div className="game-log">{room.log.slice().reverse().map((line,i)=><p key={i}>{line}</p>)}</div></section>
       </>}
       {notice && room.status==="lobby" && <p className="game-notice">{notice}</p>}
-      <footer className="game-footer">SHELTER SONARA · ЛОКАЛЬНЫЙ ПРОТОТИП · ОНЛАЙН-СИНХРОНИЗАЦИЯ ЕЩЁ НЕ ПОДКЛЮЧЕНА</footer>
+      <footer className="game-footer">SHELTER SONARA · ОНЛАЙН-ПАРТИЯ · СИНХРОНИЗАЦИЯ ЧЕРЕЗ SUPABASE</footer>
     </main>
   );
 }
