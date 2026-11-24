@@ -1,0 +1,535 @@
+[
+  {
+    "name": "Двуликий",
+    "description": "Меняет темперамент на случайный.",
+    "action": "temperament_random"
+  },
+  {
+    "name": "Переквалификация",
+    "description": "Меняет профессию на случайную.",
+    "action": "profession_random"
+  },
+  {
+    "name": "Второе образование",
+    "description": "Меняет направление образования на случайное.",
+    "action": "education_type_random"
+  },
+  {
+    "name": "Смена курса",
+    "description": "Меняет уровень образования на случайный.",
+    "action": "education_level_random"
+  },
+  {
+    "name": "Молод душой",
+    "description": "Меняет возраст на случайное допустимое значение.",
+    "action": "age_random"
+  },
+  {
+    "name": "Новая внешность",
+    "description": "Меняет телосложение на случайное.",
+    "action": "body_random"
+  },
+  {
+    "name": "Полезная привычка",
+    "description": "Заменяет одну привычку на случайную полезную.",
+    "action": "habit_positive_random"
+  },
+  {
+    "name": "Старая привычка",
+    "description": "Заменяет одну привычку на случайную вредную.",
+    "action": "habit_negative_random"
+  },
+  {
+    "name": "Чистый лист",
+    "description": "Перегенерирует одну случайную характеристику персонажа.",
+    "action": "character_attribute_random"
+  },
+  {
+    "name": "Вторая попытка",
+    "description": "Позволяет один раз перегенерировать свою профессию.",
+    "action": "profession_reroll"
+  },
+  {
+    "name": "Переобучение",
+    "description": "Позволяет один раз перегенерировать образование.",
+    "action": "education_reroll"
+  },
+  {
+    "name": "Личное дело",
+    "description": "Позволяет посмотреть одну скрытую характеристику выбранного игрока.",
+    "action": "reveal_one_opponent_attribute"
+  },
+  {
+    "name": "Допрос",
+    "description": "Выбранный игрок обязан раскрыть одну случайную характеристику.",
+    "action": "force_reveal_attribute"
+  },
+  {
+    "name": "Откровенность",
+    "description": "Игрок добровольно раскрывает две случайные характеристики.",
+    "action": "reveal_two_own_attributes"
+  },
+  {
+    "name": "Подмена",
+    "description": "Меняет местами одну открытую характеристику с выбранным игроком.",
+    "action": "swap_revealed_attribute"
+  },
+  {
+    "name": "Обмен опытом",
+    "description": "Меняет местами профессии двух игроков.",
+    "action": "swap_professions"
+  },
+  {
+    "name": "Обмен багажом",
+    "description": "Меняет инвентарь двух игроков.",
+    "action": "swap_inventory"
+  },
+  {
+    "name": "Обмен судьбой",
+    "description": "Меняет местами семейное положение двух игроков.",
+    "action": "swap_marital_status"
+  },
+  {
+    "name": "Перемена ролей",
+    "description": "Меняет местами мотивы двух игроков.",
+    "action": "swap_motives"
+  },
+  {
+    "name": "Сюрприз",
+    "description": "Добавляет случайный предмет в инвентарь.",
+    "action": "inventory_add_random"
+  },
+  {
+    "name": "Потеря",
+    "description": "Удаляет один случайный предмет из инвентаря.",
+    "action": "inventory_remove_random"
+  },
+  {
+    "name": "Наследство",
+    "description": "Добавляет редкий полезный предмет в инвентарь.",
+    "action": "inventory_add_rare"
+  },
+  {
+    "name": "Обмен вещами",
+    "description": "Позволяет обменяться одним предметом с игроком.",
+    "action": "inventory_trade"
+  },
+  {
+    "name": "Медицинская карта",
+    "description": "Перегенерирует состояние здоровья.",
+    "action": "health_random"
+  },
+  {
+    "name": "Диагноз",
+    "description": "Выбранный игрок раскрывает состояние здоровья.",
+    "action": "reveal_health"
+  },
+  {
+    "name": "Иммунитет",
+    "description": "Отменяет негативный эффект одной карты здоровья.",
+    "action": "health_negative_effect_immunity"
+  },
+  {
+    "name": "Закалка",
+    "description": "Заменяет здоровье на случайное состояние без тяжёлых ограничений.",
+    "action": "health_reroll_mild"
+  },
+  {
+    "name": "Паническая атака",
+    "description": "Выбранный игрок раскрывает одну фобию.",
+    "action": "reveal_phobia"
+  },
+  {
+    "name": "Преодоление",
+    "description": "Позволяет убрать одну фобию.",
+    "action": "phobia_remove"
+  },
+  {
+    "name": "Новый страх",
+    "description": "Добавляет случайную фобию.",
+    "action": "phobia_add_random"
+  },
+  {
+    "name": "Хобби по душе",
+    "description": "Меняет одно хобби на случайное.",
+    "action": "hobby_reroll"
+  },
+  {
+    "name": "Мастер на все руки",
+    "description": "Добавляет случайное практическое хобби.",
+    "action": "hobby_add_practical"
+  },
+  {
+    "name": "Тайна прошлого",
+    "description": "Открывает один случайный факт биографии.",
+    "action": "reveal_fact"
+  },
+  {
+    "name": "Ложный след",
+    "description": "Позволяет заявить о дополнительном факте; проверка — на честном слове."
+  },
+  {
+    "name": "Воспоминание",
+    "description": "Добавляет случайный факт биографии.",
+    "action": "fact_add_random"
+  },
+  {
+    "name": "Честный мотив",
+    "description": "Открывает мотив выбранного игрока.",
+    "action": "reveal_motive"
+  },
+  {
+    "name": "Скрытая цель",
+    "description": "Меняет мотив на случайный.",
+    "action": "motive_random"
+  },
+  {
+    "name": "Семейная тайна",
+    "description": "Открывает семейное положение выбранного игрока.",
+    "action": "reveal_marital_status"
+  },
+  {
+    "name": "Новая глава",
+    "description": "Меняет семейное положение на случайное.",
+    "action": "marital_status_random"
+  },
+  {
+    "name": "Репутация",
+    "description": "Выбранный игрок раскрывает профессию и стаж.",
+    "action": "reveal_profession_and_experience"
+  },
+  {
+    "name": "Стажёр",
+    "description": "Обнуляет опыт работы, не меняя профессию.",
+    "action": "experience_reset"
+  },
+  {
+    "name": "Повышение",
+    "description": "Увеличивает опыт работы до допустимого для возраста случайного значения.",
+    "action": "experience_increase_random"
+  },
+  {
+    "name": "Профессиональный рост",
+    "description": "Позволяет перегенерировать стаж в пределах возрастного лимита.",
+    "action": "experience_reroll"
+  },
+  {
+    "name": "Смена поколений",
+    "description": "Меняет возраст двух игроков местами.",
+    "action": "swap_ages"
+  },
+  {
+    "name": "Зеркало",
+    "description": "Меняет пол персонажа на другой допустимый вариант.",
+    "action": "sex_toggle"
+  },
+  {
+    "name": "Случайный талант",
+    "description": "Добавляет случайный факт о полезном навыке.",
+    "action": "skill_fact_add"
+  },
+  {
+    "name": "Неожиданный талант",
+    "description": "Выбранный игрок раскрывает один факт о навыке.",
+    "action": "reveal_skill_fact"
+  },
+  {
+    "name": "Слабое место",
+    "description": "Выбранный игрок раскрывает одну негативную привычку.",
+    "action": "reveal_negative_habit"
+  },
+  {
+    "name": "Сила воли",
+    "description": "Удаляет одну вредную привычку.",
+    "action": "negative_habit_remove"
+  },
+  {
+    "name": "Самоконтроль",
+    "description": "Заменяет одну вредную привычку полезной.",
+    "action": "habit_replace_negative_with_positive"
+  },
+  {
+    "name": "Соблазн",
+    "description": "Добавляет одну вредную привычку.",
+    "action": "negative_habit_add"
+  },
+  {
+    "name": "Добрая воля",
+    "description": "Добавляет одну полезную привычку.",
+    "action": "positive_habit_add"
+  },
+  {
+    "name": "Переполох",
+    "description": "Все игроки одновременно раскрывают по одной случайной характеристике.",
+    "action": "all_reveal_one_attribute"
+  },
+  {
+    "name": "Общее прошлое",
+    "description": "Два случайных игрока раскрывают по одному факту.",
+    "action": "two_players_reveal_fact"
+  },
+  {
+    "name": "Немой раунд",
+    "description": "Следующее голосование проходит без устного общения, только жестами."
+  },
+  {
+    "name": "Молчанка",
+    "description": "Следующее обсуждение проходит без голосового общения; сейчас действует на честном слове."
+  },
+  {
+    "name": "Тайное голосование",
+    "description": "Голоса не показываются до завершения подсчёта.",
+    "action": "vote_hide_until_end"
+  },
+  {
+    "name": "Переголосование",
+    "description": "Позволяет один раз изменить свой голос.",
+    "action": "vote_change_once"
+  },
+  {
+    "name": "Последнее слово",
+    "description": "Игрок, за которого голосуют, получает дополнительное время на речь.",
+    "action": "target_extra_speech_time"
+  },
+  {
+    "name": "Двойной голос",
+    "description": "Твой голос считается за два.",
+    "action": "vote_weight_two"
+  },
+  {
+    "name": "Воздержание",
+    "description": "Можно пропустить голосование без штрафа.",
+    "action": "vote_abstain"
+  },
+  {
+    "name": "Перевес",
+    "description": "При ничьей твой голос учитывается первым.",
+    "action": "tie_priority_self"
+  },
+  {
+    "name": "Пересчёт",
+    "description": "Запускает повторную проверку подсчёта голосов.",
+    "action": "vote_recount"
+  },
+  {
+    "name": "Защита",
+    "description": "Один раз отменяет голос против тебя.",
+    "action": "cancel_one_vote_against_self"
+  },
+  {
+    "name": "Щит группы",
+    "description": "Один раз отменяет голос против выбранного игрока.",
+    "action": "cancel_one_vote_against_target"
+  },
+  {
+    "name": "Последний шанс",
+    "description": "При исключении получаешь право на короткое обращение.",
+    "action": "elimination_last_word"
+  },
+  {
+    "name": "Вето",
+    "description": "Отменяет результат текущего голосования; требуется решение ведущего.",
+    "action": "vote_veto"
+  },
+  {
+    "name": "Перевод стрелок",
+    "description": "Перенаправляет один голос на другого игрока.",
+    "action": "redirect_one_vote"
+  },
+  {
+    "name": "Смена кандидата",
+    "description": "Позволяет заменить цель своего голоса до конца раунда.",
+    "action": "vote_retarget"
+  },
+  {
+    "name": "Наблюдатель",
+    "description": "Показывает тебе, кто проголосовал за выбранного игрока после раунда.",
+    "action": "inspect_votes_for_target"
+  },
+  {
+    "name": "Анонимка",
+    "description": "Позволяет отправить ведущему анонимное сообщение."
+  },
+  {
+    "name": "Слух",
+    "description": "Можно сообщить группе слух о случайной характеристике; достоверность не гарантируется."
+  },
+  {
+    "name": "Проверка слуха",
+    "description": "Выбранный игрок подтверждает или опровергает слух на честном слове."
+  },
+  {
+    "name": "Право вопроса",
+    "description": "Задаёшь выбранному игроку один обязательный вопрос."
+  },
+  {
+    "name": "Круг вопросов",
+    "description": "Каждый игрок задаёт тебе по одному короткому вопросу."
+  },
+  {
+    "name": "Перерыв",
+    "description": "Увеличивает время обсуждения на короткий промежуток.",
+    "action": "discussion_time_add"
+  },
+  {
+    "name": "Ускорение",
+    "description": "Сокращает время текущего обсуждения.",
+    "action": "discussion_time_reduce"
+  },
+  {
+    "name": "Заморозка",
+    "description": "Приостанавливает таймер обсуждения на короткий промежуток.",
+    "action": "discussion_timer_pause"
+  },
+  {
+    "name": "Дополнительная минута",
+    "description": "Даёт выбранному игроку дополнительное время на выступление.",
+    "action": "player_speech_time_add"
+  },
+  {
+    "name": "Право ведущего",
+    "description": "Передаёт тебе право выбрать следующего выступающего."
+  },
+  {
+    "name": "Жребий",
+    "description": "Случайно выбирает следующего выступающего.",
+    "action": "speaker_random"
+  },
+  {
+    "name": "Очередь",
+    "description": "Меняет порядок выступлений в текущем раунде.",
+    "action": "speaker_order_shuffle"
+  },
+  {
+    "name": "Открытая книга",
+    "description": "Раскрывает всем одну твою случайную характеристику.",
+    "action": "reveal_own_attribute_to_all"
+  },
+  {
+    "name": "На виду",
+    "description": "Раскрывает всем одну случайную характеристику выбранного игрока.",
+    "action": "reveal_target_attribute_to_all"
+  },
+  {
+    "name": "Туман",
+    "description": "Скрывает одну уже открытую характеристику до конца раунда.",
+    "action": "hide_revealed_attribute_round"
+  },
+  {
+    "name": "Возвращение",
+    "description": "Возвращает в обсуждение одну ранее исключённую характеристику; только как сюжетный эффект."
+  },
+  {
+    "name": "Перестановка",
+    "description": "Случайно меняет порядок раскрытия характеристик.",
+    "action": "reveal_order_shuffle"
+  },
+  {
+    "name": "Секретный конверт",
+    "description": "Получаешь случайную дополнительную подсказку о катастрофе.",
+    "action": "catastrophe_hint_private"
+  },
+  {
+    "name": "Общий сигнал",
+    "description": "Все получают одну дополнительную подсказку о катастрофе.",
+    "action": "catastrophe_hint_public"
+  },
+  {
+    "name": "Эксперт",
+    "description": "Открывает случайный факт об условиях бункера.",
+    "action": "bunker_fact_reveal"
+  },
+  {
+    "name": "Запасной план",
+    "description": "Добавляет группе одну случайную подсказку о выживании.",
+    "action": "survival_hint_add"
+  },
+  {
+    "name": "Рискованный выбор",
+    "description": "Выбираешь одного игрока: он случайно меняет одну характеристику.",
+    "action": "target_attribute_random"
+  },
+  {
+    "name": "Рокировка",
+    "description": "Случайно меняет местами двух игроков в порядке выступления.",
+    "action": "speaker_order_swap"
+  },
+  {
+    "name": "Судьбоносная карта",
+    "description": "Случайно выбирает игрока, который первым раскрывает характеристику.",
+    "action": "first_reveal_random"
+  },
+  {
+    "name": "Непредсказуемость",
+    "description": "Все игроки случайно меняют по одному хобби.",
+    "action": "all_players_hobby_reroll"
+  },
+  {
+    "name": "Коллективная память",
+    "description": "Все игроки раскрывают по одному факту биографии.",
+    "action": "all_reveal_fact"
+  },
+  {
+    "name": "Смена настроения",
+    "description": "Все игроки случайно меняют темперамент.",
+    "action": "all_temperament_random"
+  },
+  {
+    "name": "Профессиональная тайна",
+    "description": "Все игроки раскрывают профессии без стажа.",
+    "action": "all_reveal_profession"
+  },
+  {
+    "name": "Личное пространство",
+    "description": "До конца раунда нельзя задавать тебе прямые вопросы."
+  },
+  {
+    "name": "Без комментариев",
+    "description": "Ты можешь отказаться отвечать на один вопрос без объяснений."
+  },
+  {
+    "name": "Второй шанс",
+    "description": "Один раз отменяет применение негативной спецкарты к тебе.",
+    "action": "cancel_special_card_against_self"
+  },
+  {
+    "name": "Контрудар",
+    "description": "Отменяет действие последней применённой спецкарты.",
+    "action": "cancel_last_special_card"
+  },
+  {
+    "name": "Перехват",
+    "description": "Перенаправляет спецкарту с тебя на другого игрока.",
+    "action": "redirect_special_card"
+  },
+  {
+    "name": "Удачный момент",
+    "description": "Позволяет применить следующую спецкарту вне обычной очереди.",
+    "action": "special_card_priority"
+  },
+  {
+    "name": "Обмен картами",
+    "description": "Меняется одной случайной спецкартой с выбранным игроком.",
+    "action": "special_card_trade"
+  },
+  {
+    "name": "Запасной козырь",
+    "description": "Получаешь дополнительную случайную спецкарту.",
+    "action": "special_card_add_random"
+  },
+  {
+    "name": "Сброс",
+    "description": "Сбрасываешь одну свою спецкарту и получаешь новую.",
+    "action": "special_card_reroll"
+  },
+  {
+    "name": "Последний козырь",
+    "description": "Сохраняет одну спецкарту нераскрытой до финального раунда.",
+    "action": "special_card_hold"
+  },
+  {
+    "name": "Слепая раздача",
+    "description": "Все игроки получают по случайной дополнительной спецкарте.",
+    "action": "all_players_special_card_add"
+  }
+]
