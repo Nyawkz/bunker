@@ -111,3 +111,20 @@
 .game-log p{margin:0;padding:10px 0;border-bottom:1px solid #ffffff12;color:#aeb1a5;font-size:11px;line-height:1.6}
 .game-footer{padding:22px 0;color:#70766a;font:8px "DM Mono",monospace;letter-spacing:1px}
 @media(max-width:650px){.game-shell{padding:0 16px 30px}.game-panel{padding:18px 14px}.game-hero{padding:45px 0 25px}.game-header{height:66px}.game-pack-grid,.vote-grid{grid-template-columns:1fr}.game-status-bar{gap:8px}.game-status-bar strong{font-size:20px}.game-status-bar .small-label{font-size:8px}.invite-row{align-items:stretch;flex-direction:column}.qr-placeholder{align-items:flex-start;flex-direction:column}.host-actions{flex-direction:column}.game-panel-head{align-items:flex-start}.room-code-large{font-size:19px}}
+
+
+/* QR fullscreen and multiplayer controls */
+.qr-open-button{display:block;padding:0;border:0;background:transparent;cursor:zoom-in;line-height:0}
+.qr-open-button img{display:block;width:144px;height:144px;padding:7px;background:#fff;transition:transform .18s ease}
+.qr-open-button:hover img{transform:scale(1.035)}
+.qr-lightbox{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(5,7,5,.96);backdrop-filter:blur(12px)}
+.qr-lightbox-close{position:absolute;top:20px;right:24px;width:48px;height:48px;border:1px solid #ffffff55;background:#171a15;color:#fff;font-size:34px;line-height:1;cursor:pointer}
+.qr-lightbox-content{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;color:#e9e9df}
+.qr-lightbox-content>img{display:block;width:min(68vh, min(78vw, 560px));height:auto;aspect-ratio:1;padding:16px;background:#fff;image-rendering:pixelated}
+.qr-lightbox-content>strong{font:700 clamp(24px,5vw,38px) "DM Mono",monospace;letter-spacing:5px;color:var(--accent)}
+.qr-lightbox-content>p{margin:0;color:#a7a99f;font-size:12px}
+.test-voter-select{display:flex;flex-direction:column;gap:8px;margin:14px 0;color:#a7a99f;font-size:10px}
+.test-voter-select select{max-width:360px;padding:11px;background:#11130f;border:1px solid #45473e;color:#e6e6dc;font:12px Manrope,sans-serif}
+.reveal-cell-button{padding:6px 9px;border:1px solid #80643d;background:#d5a45f12;color:#e4b875;font:10px Manrope,sans-serif;cursor:pointer}
+.reveal-cell-button:hover{background:#d5a45f25;border-color:var(--accent)}
+@media(max-width:650px){.qr-lightbox{padding:16px}.qr-lightbox-content>img{width:min(76vw,64vh)}.qr-lightbox-close{top:12px;right:12px}.test-voter-select select{max-width:none;width:100%}}
