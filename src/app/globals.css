@@ -177,3 +177,12 @@
 .revealed-table-panel .game-table td.is-open{background:#173424;color:#d5ffe0}
 @media(max-width:760px){.shelter-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shelter-stat-primary{grid-column:span 2}.discovered-room-list{grid-template-columns:1fr}}
 @media(max-width:650px){.catastrophe-description{font-size:13px;padding:14px}.shelter-stat{min-height:102px;padding:13px}.special-card-zone{padding:13px}}
+
+.special-card{display:flex;width:100%;flex-direction:column;align-items:flex-start;gap:12px;text-align:left;color:#ffe3a9;cursor:pointer}
+.special-card:disabled{cursor:default;opacity:1}
+.special-card.is-revealed{border-color:#4caf75;background:linear-gradient(125deg,#183c2b,#1d2922 65%,#17231d)}
+.special-card.is-revealed .special-card-ribbon,.special-card.is-revealed>small{color:#8ee0a8}
+.special-card-content{display:flex;flex-direction:column;gap:6px;max-width:680px}
+.special-card-content strong{font-size:16px;color:#ffe3a9}
+.special-card-content>span{font-size:12px;line-height:1.7;color:#e2d4b7}
+.special-card>small{font:8px "DM Mono",monospace;letter-spacing:1px;color:#e0b96c}
