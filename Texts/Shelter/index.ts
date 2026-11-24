@@ -236,7 +236,9 @@ function generateFoodMonths(stayMonths: number): number {
   const roll = Math.random();
   if (roll < 0.68) return Math.max(0, stayMonths - randomInt(2, 3));
   if (roll < 0.86) return randomInt(0, Math.max(0, stayMonths - 1));
-  let surplus = 0;\n  while (Math.random() < 0.5) surplus += randomInt(1, 12);\n  return stayMonths + Math.max(1, surplus);
+  let surplus = 0;
+  while (Math.random() < 0.5) surplus += randomInt(1, 12);
+  return stayMonths + Math.max(1, surplus);
 }
 
 function generateArea(): number {
