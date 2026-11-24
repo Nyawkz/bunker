@@ -47,7 +47,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $function$
   select exists (
     select 1 from public.game_rooms r
     where r.code = p_room_code and r.host_user_id = (select auth.uid())
@@ -55,7 +55,7 @@ as $
     select 1 from public.game_room_players p
     where p.room_code = p_room_code and p.user_id = (select auth.uid())
   );
-$;
+$function$
 
 create or replace function public.is_game_room_host(p_room_code text)
 returns boolean
@@ -63,12 +63,12 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $function$
   select exists (
     select 1 from public.game_rooms r
     where r.code = p_room_code and r.host_user_id = (select auth.uid())
   );
-$;
+$function$
 
 grant execute on function public.is_game_room_member(text) to authenticated;
 grant execute on function public.is_game_room_host(text) to authenticated;
@@ -124,7 +124,7 @@ grant update (display_name, character) on public.game_room_players to authentica
 grant select, insert on public.game_room_events to authenticated;
 grant usage, select on sequence public.game_room_events_id_seq to authenticated;
 
-do $
+do $$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'game_rooms') then
@@ -137,4 +137,4 @@ begin
       alter publication supabase_realtime add table public.game_room_events;
     end if;
   end if;
-end $;
+end $$
