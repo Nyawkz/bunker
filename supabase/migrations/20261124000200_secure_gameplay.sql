@@ -202,3 +202,13 @@ grant execute on function public.reveal_my_game_card(text, text) to authenticate
 grant execute on function public.reveal_eliminated_game_player(text, uuid) to authenticated;
 grant execute on function public.cast_game_vote(text, uuid, integer) to authenticated;
 grant execute on function public.get_game_vote_tally(text, integer) to authenticated;
+
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'game_room_revealed_cards') then
+      alter publication supabase_realtime add table public.game_room_revealed_cards;
+    end if;
+  end if;
+end $$;
