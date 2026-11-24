@@ -29,3 +29,21 @@ export function getSupabaseBrowserClient() {
 
   return client;
 }
+
+export async function ensureAnonymousSession() {
+  const supabase = getSupabaseBrowserClient();
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (session?.user) return { supabase, user: session.user };
+
+  const { data, error } = await supabase.auth.signInAnonymously();
+  if (error) {
+    const message = error.message.toLowerCase();
+    if (message.includes("anonymous") || message.includes("provider")) {
+      throw new Error("Включи Anonymous Sign-Ins в Supabase: Authentication → Sign In / Providers → Anonymous Sign-Ins.");
+    }
+    throw error;
+  }
+  if (!data.user) throw new Error("Supabase не вернул пользователя после анонимного входа.");
+  return { supabase, user: data.user };
+}
