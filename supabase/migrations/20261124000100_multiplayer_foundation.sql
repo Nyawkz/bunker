@@ -124,13 +124,17 @@ grant update (display_name, character) on public.game_room_players to authentica
 grant select, insert on public.game_room_events to authenticated;
 grant usage, select on sequence public.game_room_events_id_seq to authenticated;
 
-do $$
+do $
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
-    alter publication supabase_realtime add table public.game_rooms;
-    alter publication supabase_realtime add table public.game_room_players;
-    alter publication supabase_realtime add table public.game_room_events;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'game_rooms') then
+      alter publication supabase_realtime add table public.game_rooms;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'game_room_players') then
+      alter publication supabase_realtime add table public.game_room_players;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'game_room_events') then
+      alter publication supabase_realtime add table public.game_room_events;
+    end if;
   end if;
-exception when duplicate_object then
-  null;
-end $$;
+end $;
