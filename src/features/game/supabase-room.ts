@@ -17,24 +17,13 @@ export async function createOnlineRoom(input: {
   state: Record<string, unknown>;
 }) {
   const { supabase, user } = await ensureAnonymousSession();
-  const { error: roomError } = await supabase.from("game_rooms").insert({
-    code: input.code,
-    host_user_id: user.id,
-    host_name: input.name,
-    settings: input.settings,
-    state: input.state,
+  const { error } = await supabase.rpc("create_game_room", {
+    p_room_code: input.code,
+    p_display_name: input.name,
+    p_settings: input.settings,
+    p_state: input.state,
   });
-  if (roomError) throw roomError;
-
-  const { error: playerError } = await supabase.from("game_room_players").insert({
-    room_code: input.code,
-    user_id: user.id,
-    display_name: input.name,
-  });
-  if (playerError) {
-    await supabase.from("game_rooms").delete().eq("code", input.code);
-    throw playerError;
-  }
+  if (error) throw error;
   return { userId: user.id };
 }
 
