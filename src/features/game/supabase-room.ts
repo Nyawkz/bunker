@@ -74,7 +74,6 @@ export function subscribeOnlineRoom(code: string, onChange: () => void) {
       .on("postgres_changes", { event: "*", schema: "public", table: "game_rooms", filter: `code=eq.${code}` }, onChange)
       .on("postgres_changes", { event: "*", schema: "public", table: "game_room_players", filter: `room_code=eq.${code}` }, onChange)
       .on("postgres_changes", { event: "*", schema: "public", table: "game_room_revealed_cards", filter: `room_code=eq.${code}` }, onChange)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: `code=eq.${code}` }, onChange)
       .subscribe();
   }).catch(() => undefined);
   return () => {
