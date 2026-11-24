@@ -159,7 +159,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
           const next: Room = {
             ...state, code: row.code, hostId: row.host_user_id, hostName: row.host_name, status: row.status,
             settings: { ...state.settings, ...(row.settings as GameSettings) },
-            players: mergeRoomPlayers(state.players, players, localPlayerId, ownCharacter),
+            players: mergeRoomPlayers(current.players, players, localPlayerId, ownCharacter),
             revealedValues,
             revealedCards: Object.fromEntries(Object.entries(revealedValues).map(([id, values]) => [id, Object.keys(values)])),
           };
