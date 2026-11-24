@@ -90,11 +90,16 @@ as $function$
 declare
   v_alive integer;
   v_voted integer;
+  v_my_vote boolean;
 begin
   if not public.is_game_room_member(p_room_code) then raise exception 'Нет доступа к комнате'; end if;
   select count(*) into v_alive from public.game_room_players where room_code=p_room_code and is_alive;
   select count(*) into v_voted from public.game_room_votes where room_code=p_room_code and round_index=p_round_index;
-  return jsonb_build_object('alive', v_alive, 'voted', v_voted);
+  select exists (
+    select 1 from public.game_room_votes
+    where room_code=p_room_code and round_index=p_round_index and voter_user_id=auth.uid()
+  ) into v_my_vote;
+  return jsonb_build_object('alive', v_alive, 'voted', v_voted, 'myVoteCast', v_my_vote);
 end;
 $function$;
 
