@@ -137,4 +137,4 @@ begin
       alter publication supabase_realtime add table public.game_room_events;
     end if;
   end if;
-end $$
+end $;
