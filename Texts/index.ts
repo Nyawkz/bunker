@@ -27,6 +27,9 @@ export const CHARACTER_TEXTS = {
   facts,
   motives,
   maritalStatus,
+  educationTypes,
+  educationLevels,
+  specialCards,
 } as const;
 
 export type CharacterTextCategory = keyof typeof CHARACTER_TEXTS;
