@@ -24,7 +24,7 @@ const CATEGORIES: { key: keyof CharacterCard; label: string }[] = [
   { key: "specialCards", label: "Спецкарты" },
 ];
 const randomId = () => Math.random().toString(36).slice(2, 10);
-const makeCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+const makeCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();\nconst shuffle = <T,>(items: T[]) => [...items].sort(() => Math.random() - 0.5);
 const asText = (v: unknown, key: keyof CharacterCard) => {
   if (key === "experienceMonths" && typeof v === "number") return v === 0 ? "Без опыта" : `${Math.floor(v / 12)} г. ${v % 12 ? (v % 12) + " мес." : ""}`.trim();
   if (key === "sex") return v === "male" ? "Мужской" : v === "female" ? "Женский" : "Другой";
@@ -68,10 +68,10 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     const next: Room = {
       code, hostId: id, hostName: name,
       players: [{ id, name, alive: true }],
-      settings: { packs: ["basic"], turnOrder: [], maxPlayers: 12, revealOrder: CATEGORIES.map(c => String(c.key)) },
+      settings: { packs: ["basic"], turnOrder: [], maxPlayers: 12, revealOrder: shuffle(CATEGORIES.map(c => String(c.key))) },
       status: "lobby", revealedCount: 0, voteIndex: 0, votes: {}, runoff: null, log: ["Комната создана. Ожидание игроков."],
     };
-    setLocalPlayerId(id); setRoom(next); setNotice(""); setRoomCode(code);
+    setLocalPlayerId(id); sessionStorage.setItem("shelter-sonara-player-id", id); sessionStorage.setItem("shelter-sonara-active-code", code); setRoom(next); setNotice(""); setRoomCode(code);
     void packs;
   }
 
@@ -88,7 +88,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       const id = randomId();
       found.players.push({ id, name, alive: true });
       found.log.push(`${name} присоединился к комнате.`);
-      setLocalPlayerId(id); setRoom(found); setNotice("");
+      setLocalPlayerId(id); sessionStorage.setItem("shelter-sonara-player-id", id); sessionStorage.setItem("shelter-sonara-active-code", code); setRoom(found); setNotice("");
     } catch { setNotice("Не удалось прочитать данные комнаты."); }
   }
 
@@ -170,6 +170,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
           <div className="game-panel-head"><div><span className="small-label">ПАРАМЕТРЫ ПАРТИИ</span><h2>Настройки ведущего</h2></div></div>
           <div className="settings-block"><h3>Паки характеристик</h3><p>Всё, что не выбрано вручную, будет определено случайно.</p><div className="game-pack-grid">{Object.values(CHARACTER_PACKS).map(pack=><label className="game-check" key={pack.id}><input type="checkbox" checked={room.settings.packs.includes(pack.id as CharacterPackId)} onChange={e=>{const next=e.target.checked?[...room.settings.packs,pack.id as CharacterPackId]:room.settings.packs.filter(x=>x!==pack.id);if(next.length)updateSettings({packs:next});}}/><span><b>{pack.name}</b><small>{pack.description}</small></span></label>)}</div></div>
           <div className="settings-block"><h3>Порядок ходов</h3><p>Можно перетасовать список кнопками вверх/вниз. Порядок голосования не ограничивается.</p><div className="player-list">{room.players.map((p,i)=><div className="player-row" key={p.id}><span className="player-number">{i+1}</span><b>{p.name}</b><button disabled={i===0} onClick={()=>{const a=[...room.players];[a[i-1],a[i]]=[a[i],a[i-1]];setRoom({...room,players:a,settings:{...room.settings,turnOrder:a.map(x=>x.id)}})}}>↑</button><button disabled={i===room.players.length-1} onClick={()=>{const a=[...room.players];[a[i+1],a[i]]=[a[i],a[i+1]];setRoom({...room,players:a,settings:{...room.settings,turnOrder:a.map(x=>x.id)}})}}>↓</button></div>)}</div></div>
+          <div className="settings-block"><h3>Порядок раскрытия характеристик</h3><p>По умолчанию порядок перемешивается случайно. Ведущий может вручную переставить пункты до начала партии.</p><div className="player-list">{room.settings.revealOrder.map((key,i)=>{const category=CATEGORIES.find(c=>String(c.key)===key);return <div className="player-row" key={key}><span className="player-number">{String(i+1).padStart(2,"0")}</span><b>{category?.label ?? key}</b><button disabled={i===0} onClick={()=>{const a=[...room.settings.revealOrder];[a[i-1],a[i]]=[a[i],a[i-1]];updateSettings({revealOrder:a})}}>↑</button><button disabled={i===room.settings.revealOrder.length-1} onClick={()=>{const a=[...room.settings.revealOrder];[a[i+1],a[i]]=[a[i],a[i+1]];updateSettings({revealOrder:a})}}>↓</button></div>})}</div></div>
           <div className="settings-block"><h3>Автоматические параметры</h3><p>Случайный порядок раскрытия характеристик; случайные карточки персонажей из включённых паков. Дополнительные правила добавим в следующих итерациях.</p></div>
           <button className="primary" onClick={startGame} disabled={room.players.length<2}>Начать партию</button>
         </section>}
