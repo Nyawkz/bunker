@@ -86,3 +86,74 @@ export function subscribeOnlineRoom(code: string, onChange: () => void) {
     if (channel) void channel.unsubscribe();
   };
 }
+
+
+export async function saveMyGameCharacter(code: string, character: Record<string, unknown>) {
+  const { supabase } = await ensureAnonymousSession();
+  const { error } = await supabase.rpc("save_my_game_character", {
+    p_room_code: code,
+    p_character: character,
+  });
+  if (error) throw error;
+}
+
+export async function loadMyGameCharacter(code: string) {
+  const { supabase, user } = await ensureAnonymousSession();
+  const { data, error } = await supabase
+    .from("game_room_private_cards")
+    .select("character")
+    .eq("room_code", code)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.character as Record<string, unknown> | null;
+}
+
+export async function revealMyGameCard(code: string, categoryKey: string) {
+  const { supabase } = await ensureAnonymousSession();
+  const { data, error } = await supabase.rpc("reveal_my_game_card", {
+    p_room_code: code,
+    p_category_key: categoryKey,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function loadRevealedGameCards(code: string) {
+  const { supabase } = await ensureAnonymousSession();
+  const { data, error } = await supabase
+    .from("game_room_revealed_cards")
+    .select("user_id,category_key,value")
+    .eq("room_code", code);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function castOnlineGameVote(code: string, targetId: string, roundIndex: number) {
+  const { supabase } = await ensureAnonymousSession();
+  const { error } = await supabase.rpc("cast_game_vote", {
+    p_room_code: code,
+    p_target_user_id: targetId,
+    p_round_index: roundIndex,
+  });
+  if (error) throw error;
+}
+
+export async function getOnlineGameVoteTally(code: string, roundIndex: number) {
+  const { supabase } = await ensureAnonymousSession();
+  const { data, error } = await supabase.rpc("get_game_vote_tally", {
+    p_room_code: code,
+    p_round_index: roundIndex,
+  });
+  if (error) throw error;
+  return data as { votes: Record<string, number>; total: number };
+}
+
+export async function revealEliminatedOnlinePlayer(code: string, playerId: string) {
+  const { supabase } = await ensureAnonymousSession();
+  const { error } = await supabase.rpc("reveal_eliminated_game_player", {
+    p_room_code: code,
+    p_player_id: playerId,
+  });
+  if (error) throw error;
+}
