@@ -106,7 +106,6 @@ export default function Home() {
         message = "Образование изменено.";
         break;
       }
-        break;
       case "education_level_random": {
         const education = educationForAge(updated.age);
         updated.educationType = education.educationType;
@@ -114,7 +113,6 @@ export default function Home() {
         message = updated.age <= 21 && updated.age >= 18 ? "Курс обучения изменён." : "Уровень образования изменён.";
         break;
       }
-        break;
       case "age_random":
         updated.age = Math.floor(Math.random() * 65) + 18;
         updated.experienceMonths = 0;
