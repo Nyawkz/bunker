@@ -51,20 +51,25 @@ export async function joinOnlineRoom(input: { code: string; name: string; passwo
 
 export async function loadOnlineRoom(code: string) {
   const { supabase } = await ensureAnonymousSession();
-  const [{ data: room, error: roomError }, { data: players, error: playersError }] = await Promise.all([
+  const [{ data: room, error: roomError }, { data: players, error: playersError }, { data: revealedCards, error: revealedError }] = await Promise.all([
     supabase.from("game_rooms").select("code,host_user_id,host_name,status,settings,state").eq("code", code).single(),
-    supabase.from("game_room_players").select("user_id,display_name,is_alive").eq("room_code", code).order("joined_at"),
+    supabase.from("game_room_players").select("user_id,display_name,is_alive,character").eq("room_code", code).order("joined_at"),
+    supabase.from("game_room_revealed_cards").select("user_id,category_key,value").eq("room_code", code),
   ]);
   if (roomError) throw roomError;
   if (playersError) throw playersError;
-  return { room: room as SupabaseRoomRow, players: players ?? [] };
+  if (revealedError) throw revealedError;
+  return { room: room as SupabaseRoomRow, players: players ?? [], revealedCards: revealedCards ?? [] };
 }
 
 export async function saveOnlineLobby(code: string, settings: Record<string, unknown>, state: Record<string, unknown>) {
   const { supabase } = await ensureAnonymousSession();
-  const { error } = await supabase.from("game_rooms")
-    .update({ settings, state, updated_at: new Date().toISOString() })
-    .eq("code", code);
+  const { error } = await supabase.rpc("host_update_game_state", {
+    p_room_code: code,
+    p_status: String(state.status ?? "lobby"),
+    p_settings: settings,
+    p_state: state,
+  });
   if (error) throw error;
 }
 
@@ -79,6 +84,8 @@ export function subscribeOnlineRoom(code: string, onChange: () => void) {
     channel = client.channel(`room:${code}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "game_rooms", filter: `code=eq.${code}` }, onChange)
       .on("postgres_changes", { event: "*", schema: "public", table: "game_room_players", filter: `room_code=eq.${code}` }, onChange)
+      .on("postgres_changes", { event: "*", schema: "public", table: "game_room_revealed_cards", filter: `room_code=eq.${code}` }, onChange)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: `code=eq.${code}` }, onChange)
       .subscribe();
   }).catch(() => undefined);
   return () => {
@@ -156,4 +163,15 @@ export async function revealEliminatedOnlinePlayer(code: string, playerId: strin
     p_player_id: playerId,
   });
   if (error) throw error;
+}
+
+
+export async function getOnlineGameVoteProgress(code: string, roundIndex: number) {
+  const { supabase } = await ensureAnonymousSession();
+  const { data, error } = await supabase.rpc("get_game_vote_progress", {
+    p_room_code: code,
+    p_round_index: roundIndex,
+  });
+  if (error) throw error;
+  return data as { alive: number; voted: number };
 }
