@@ -105,7 +105,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     const order = manualOrder.length ? [...manualOrder, ...room.players.filter(p => !manualOrder.includes(p.id)).map(p => p.id)] : shuffle(room.players.map(p => p.id));
     const players = room.players.map(p => ({ ...p, character: generateCharacter(room.settings.packs), alive: true }));
     const orderedPlayers: Player[] = order.flatMap(id => { const found = players.find(p => p.id === id); return found ? [found] : []; });
-    setRoom({ ...room, players: orderedPlayers, status: room.players.length <= survivorsTarget(room.players.length) ? "finished" : "playing", revealLimit: 3, revealedCards: Object.fromEntries(players.map(p => [p.id, []])), votes: {}, runoff: null, voteIndex: 0, log: [...room.log, room.players.length <= survivorsTarget(room.players.length) ? "Игроков уже не больше целевого состава. Партия завершена без изгнаний." : "Партия началась. Открыты первые три характеристики."] });
+    setRoom({ ...room, players: orderedPlayers, status: room.players.length <= survivorsTarget(room.players.length) ? "finished" : "playing", revealLimit: 3, revealedCards: Object.fromEntries(players.map(p => [p.id, []])), votes: {}, runoff: null, voteIndex: 0, log: [...room.log, room.players.length <= survivorsTarget(room.players.length) ? "Игроков уже не больше целевого состава. Партия завершена без изгнаний." : "Партия началась. Каждый игрок может самостоятельно открыть до трёх характеристик своей карты."] });
   }
   function revealCard(playerId: string, categoryKey: string) {
     if (!room || room.status !== "playing") return;
@@ -214,7 +214,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
           {notice && <p className="game-notice">{notice}</p>}
         </section>}
         <section className="game-panel">
-          <div className="game-panel-head"><div><span className="small-label">ОБЩАЯ ТАБЛИЦА</span><h2>Карты игроков</h2></div><span className="game-muted">Каждый выбирает характеристики сам · ведущий может имитировать раскрытие в прототипе</span></div>
+          <div className="game-panel-head"><div><span className="small-label">ОБЩАЯ ТАБЛИЦА</span><h2>Карты игроков</h2></div><span className="game-muted">Каждый игрок открывает только собственные характеристики · лимит увеличивается после голосования</span></div>
           <div className="game-table-wrap"><table className="game-table"><thead><tr><th>Характеристика</th>{room.players.map(p=><th key={p.id} className={!p.alive?"is-out":""}>{p.name}{!p.alive&&<small>ИЗГНАН</small>}</th>)}</tr></thead><tbody>{CATEGORIES.map(cat=><tr key={cat.key}><th>{cat.label}</th>{room.players.map(p=>{const revealed=!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key));const value=p.character?asText(p.character[cat.key],cat.key):"—";const canReveal=room.status==="playing"&&p.alive&&!revealed&&p.id===localPlayerId;return <td key={p.id} className={!p.alive?"is-out":revealed?"is-open":"is-closed"}>{revealed?value:canReveal?<button className="reveal-cell-button" onClick={()=>revealCard(p.id,String(cat.key))}>+ Раскрыть</button>:"Скрыто"}</td>})}</tr>)}</tbody></table></div>
           {room.status==="finished"&&<div className="winner-note"><span className="small-label">СОСТАВ УБЕЖИЩА</span><h3>{alive.map(p=>p.name).join(", ")}</h3><p>Партия завершена. Все карты изгнанных игроков открыты.</p></div>}
         </section>
