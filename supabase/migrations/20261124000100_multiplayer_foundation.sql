@@ -55,7 +55,7 @@ as $function$
     select 1 from public.game_room_players p
     where p.room_code = p_room_code and p.user_id = (select auth.uid())
   );
-$function$
+$function$;
 
 create or replace function public.is_game_room_host(p_room_code text)
 returns boolean
@@ -68,7 +68,7 @@ as $function$
     select 1 from public.game_rooms r
     where r.code = p_room_code and r.host_user_id = (select auth.uid())
   );
-$function$
+$function$;
 
 grant execute on function public.is_game_room_member(text) to authenticated;
 grant execute on function public.is_game_room_host(text) to authenticated;
