@@ -11,7 +11,8 @@ const pickMany = <T,>(items: readonly T[], count: number): T[] => {
 const integer = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
 export function generateCharacter(): CharacterCard {
-  const age = integer(12, 82);
+  const ageRoll = Math.random();
+  const age = ageRoll < 0.70 ? integer(18, 40) : ageRoll < 0.82 ? integer(12, 17) : integer(41, 82);
   const sexLabel = pick(CHARACTER_TEXTS.sex);
   const sex: CharacterSex = sexLabel === "Мужчина" ? "male" : sexLabel === "Женщина" ? "female" : "other";
   const level = pick(CHARACTER_TEXTS.educationLevels);
