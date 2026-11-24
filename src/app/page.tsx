@@ -49,6 +49,7 @@ export default function Home() {
   const [revealedFields, setRevealedFields] = useState<Set<string>>(() => new Set());
 
   function educationForAge(age: number) {
+    const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
     if (age < 18) return { educationType: "Нет", educationLevel: "Без образования" };
     if (age <= 21) return { educationType: pick(CHARACTER_TEXTS.educationTypes), educationLevel: `${Math.floor(Math.random() * (age - 17)) + 1} курс` };
     if (Math.random() < 0.25) return { educationType: "Нет", educationLevel: "Без образования" };
