@@ -23,7 +23,9 @@ type Room = {
   phase?: "briefing" | "discussion" | "voting";
   catastrophe?: Catastrophe;
   shelter?: ShelterGeneration;
-  revealedValues?: Record<string, Record<string, unknown>>;\n  discoveredRooms?: ExtraRoom[];\n  roomDiscoveryStories?: string[];
+  revealedValues?: Record<string, Record<string, unknown>>;
+  discoveredRooms?: ExtraRoom[];
+  roomDiscoveryStories?: string[];
 };
 const STORAGE = "shelter-sonara-room:";
 const CATEGORIES: { key: keyof CharacterCard; label: string }[] = [
@@ -309,6 +311,9 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     if (!room || room.status !== "playing" || playerId !== localPlayerId) return;
     const player = room.players.find(p => p.id === playerId);
     if (!player || !player.alive || !player.character) return;
+    const alreadyRevealed = room.revealedCards[playerId] ?? [];
+    if (alreadyRevealed.includes(categoryKey)) return;
+    if (alreadyRevealed.length >= room.revealLimit) { setNotice(`На этом этапе можно раскрыть не более ${room.revealLimit} фактов.`); return; }
     try {
       const value = await revealMyGameCard(room.code, categoryKey);
       setRoom(current => current ? {
@@ -370,7 +375,12 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     const players = room.players.map(p => p.id === eliminatedId ? { ...p, alive: false } : p);
     const remaining = players.filter(p => p.alive).length;
     const target = survivorsTarget(room.players.length);
-    const log = [...room.log, `${eliminated.name} изгнан. Все его характеристики раскрыты.`];\n    const nextRoom = room.shelter?.extraRooms.find(item => !(room.discoveredRooms ?? []).some(found => found.id === item.id));\n    const discoveryStory = nextRoom ? generateRoomDiscoveryStory(eliminated.name) : null;\n    const discoveredRooms = nextRoom ? [...(room.discoveredRooms ?? []), nextRoom] : (room.discoveredRooms ?? []);\n    const roomDiscoveryStories = discoveryStory ? [...(room.roomDiscoveryStories ?? []), discoveryStory] : (room.roomDiscoveryStories ?? []);\n    if (nextRoom && discoveryStory) log.push(`Открыто новое помещение: ${nextRoom.title}.`);
+    const log = [...room.log, `${eliminated.name} изгнан. Все его характеристики раскрыты.`];
+    const nextRoom = room.shelter?.extraRooms.find(item => !(room.discoveredRooms ?? []).some(found => found.id === item.id));
+    const discoveryStory = nextRoom ? generateRoomDiscoveryStory(eliminated.name) : null;
+    const discoveredRooms = nextRoom ? [...(room.discoveredRooms ?? []), nextRoom] : (room.discoveredRooms ?? []);
+    const roomDiscoveryStories = discoveryStory ? [...(room.roomDiscoveryStories ?? []), discoveryStory] : (room.roomDiscoveryStories ?? []);
+    if (nextRoom && discoveryStory) log.push(`Открыто новое помещение: ${nextRoom.title}.`);
     if (remaining <= target) {
       setRoom({ ...room, players, discoveredRooms, roomDiscoveryStories, status: "finished", votes: {}, runoff: null, log: [...log, "Партия завершена. Состав убежища определён."] });
     } else {
@@ -420,10 +430,15 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       {room.status !== "lobby" && <>
         {room.status === "playing" && room.catastrophe && room.shelter && <section className="game-panel">
           <div className="game-panel-head"><div><span className="small-label">СЦЕНАРИЙ ВЫЖИВАНИЯ</span><h2>{room.catastrophe.title}</h2></div><span className="room-code-large">{room.catastrophe.category}</span></div>
-          <p>{room.catastrophe.description}</p>
+          <p className="catastrophe-description">{room.catastrophe.description}</p>
+          <div className="shelter-stats-grid">
+            <article className="shelter-stat shelter-stat-primary"><span>ПЛОЩАДЬ БУНКЕРА</span><strong>{room.shelter.areaSquareMeters} м²</strong><small>Полезная площадь</small></article>
+            <article className="shelter-stat"><span>ЗАПАС ЕДЫ</span><strong>{room.shelter.foodMonths}</strong><small>месяцев</small></article>
+            <article className="shelter-stat"><span>СРОК ПРЕБЫВАНИЯ</span><strong>{room.shelter.stayMonths}</strong><small>месяцев</small></article>
+            <article className="shelter-stat"><span>ДЕФИЦИТ</span><strong>{getFoodShortageMonths(room.shelter)}</strong><small>месяцев еды не хватает</small></article>
+          </div>
           <div className="settings-block">
-            <h3>Условия убежища</h3>
-            <p>Площадь: <b>{room.shelter.areaSquareMeters} м²</b> · Запасов еды: <b>{room.shelter.foodMonths} мес.</b> · Расчётный срок пребывания: <b>{room.shelter.stayMonths} мес.</b></p>
+            <h3>Инфраструктура убежища</h3>
             {getFoodShortageMonths(room.shelter) > 0 && <p className="game-notice">Дефицит продовольствия: {getFoodShortageMonths(room.shelter)} мес.</p>}
             <div className="game-pack-grid">{room.shelter.facilities.map(item => <article className="game-check" key={item.id}><span><b>{item.title}</b><small>{item.description}</small><small>Состояние: {item.condition === "working" ? "работает" : item.condition === "damaged" ? "повреждено" : "отсутствует"}</small></span></article>)}</div>
           </div>
@@ -443,15 +458,17 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
         {room.status === "playing" && <section className="game-panel">
           <div className="game-panel-head"><div><span className="small-label">ЛИЧНАЯ ИНФОРМАЦИЯ</span><h2>Твоя карта персонажа</h2></div><span className="game-muted">Видна только тебе</span></div>
           {room.players.find(player => player.id === localPlayerId)?.character ? <div className="game-pack-grid">
-            {CATEGORIES.map(category => <article className="game-check" key={String(category.key)}><span><small>{category.label}</small><b>{asText(room.players.find(player => player.id === localPlayerId)!.character![category.key], category.key)}</b></span></article>)}
+            {CATEGORIES.filter(category => category.key !== "specialCards").map(category => { const me = room.players.find(player => player.id === localPlayerId)!; const opened = (room.revealedCards[localPlayerId] ?? []).includes(String(category.key)); const exhausted = (room.revealedCards[localPlayerId] ?? []).length >= room.revealLimit; return <button type="button" className={`personal-fact-card${opened ? " is-revealed" : ""}`} key={String(category.key)} onClick={() => revealCard(localPlayerId, String(category.key))} disabled={opened || room.phase !== "discussion" || exhausted || !me.alive}><span className="personal-fact-label">{category.label}</span><b>{asText(me.character![category.key], category.key)}</b><small>{opened ? "РАСКРЫТО ВСЕМ" : room.phase === "discussion" ? "Нажми, чтобы раскрыть" : "Доступно на обсуждении"}</small></button>; })}
           </div> : <p className="game-muted">Генерируем твою карту… Если она не появится, сообщи об этом ведущему.</p>}
+          {room.players.find(player => player.id === localPlayerId)?.character?.specialCards?.length ? <div className="special-card-zone"><div className="special-card-heading"><span className="small-label">ОСОБЫЙ СТАТУС</span><h3>Специальная карта</h3></div>{room.players.find(player => player.id === localPlayerId)!.character!.specialCards!.map((card,index)=><article className="special-card" key={`${card.name}-${index}`}><span className="special-card-ribbon">SPECIAL / {String(index+1).padStart(2,"0")}</span><h4>{card.name}</h4><p>{card.description}</p></article>)}</div> : null}
           {room.phase === "briefing" && <><p className="game-muted">Сначала изучите катастрофу и состояние убежища. После этого ведущий откроет этап обсуждения.</p>{isHost && <button className="primary" onClick={() => advanceGamePhase("discussion")}>Перейти к обсуждению</button>}</>}
           {room.phase === "discussion" && <><p className="game-muted">Обсудите ситуацию и при желании раскройте характеристики своей карты в общей таблице ниже.</p>{isHost && <button className="primary" onClick={() => advanceGamePhase("voting")}>Начать голосование</button>}</>}
           {room.phase === "voting" && <p className="game-muted">Идёт голосование. Твоя карта остаётся доступна только тебе.</p>}
         </section>}
-        {room.phase !== "briefing" && <section className="game-panel">
-          <div className="game-panel-head"><div><span className="small-label">ОБЩАЯ ТАБЛИЦА</span><h2>Карты игроков</h2></div><span className="game-muted">Каждый игрок открывает только собственные характеристики · лимит увеличивается после голосования</span></div>
-          <div className="game-table-wrap"><table className="game-table"><thead><tr><th>Характеристика</th>{room.players.map(p=><th key={p.id} className={!p.alive?"is-out":""}>{p.name}{!p.alive&&<small>ИЗГНАН</small>}</th>)}</tr></thead><tbody>{CATEGORIES.map(cat=><tr key={cat.key}><th>{cat.label}</th>{room.players.map(p=>{const revealed=!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key));const rawValue=p.alive?room.revealedValues?.[p.id]?.[String(cat.key)]:p.character?.[cat.key];const value=rawValue!==undefined?asText(rawValue,cat.key):"—";const canReveal=room.status==="playing"&&p.alive&&!revealed&&p.id===localPlayerId;return <td key={p.id} className={!p.alive?"is-out":revealed?"is-open":"is-closed"}>{revealed?value:canReveal?<button className="reveal-cell-button" onClick={()=>revealCard(p.id,String(cat.key))}>+ Раскрыть</button>:"Скрыто"}</td>})}</tr>)}</tbody></table></div>
+        {room.phase !== "briefing" && <section className="game-panel revealed-table-panel">
+          <div className="game-panel-head"><div><span className="small-label">ОБЩИЙ ДОСТУП</span><h2>Раскрытые факты</h2></div><span className="game-muted">Только то, чем игроки уже поделились</span></div>
+          <div className="game-table-wrap"><table className="game-table"><thead><tr><th>Факт</th>{room.players.map(p=><th key={p.id} className={!p.alive?"is-out":""}>{p.name}{!p.alive&&<small>ИЗГНАН</small>}</th>)}</tr></thead><tbody>{CATEGORIES.filter(cat=>room.players.some(p=>!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key)))).map(cat=><tr key={cat.key}><th>{cat.label}</th>{room.players.map(p=>{const revealed=!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key));const rawValue=p.alive?room.revealedValues?.[p.id]?.[String(cat.key)]:p.character?.[cat.key];const value=rawValue!==undefined?asText(rawValue,cat.key):"—";return <td key={p.id} className={!p.alive?"is-out":revealed?"is-open":"is-closed"}>{revealed?value:"—"}</td>})}</tr>)}</tbody></table></div>
+          {!CATEGORIES.some(cat=>room.players.some(p=>!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key)))) && <p className="game-muted">Пока никто не раскрыл факты. Они появятся здесь после нажатия на карточку.</p>}
           {room.status==="finished"&&<div className="winner-note"><span className="small-label">СОСТАВ УБЕЖИЩА</span><h3>{alive.map(p=>p.name).join(", ")}</h3><p>Партия завершена. Все карты изгнанных игроков открыты.</p></div>}
         </section>}
         <section className="game-panel"><div className="game-panel-head"><div><span className="small-label">ЖУРНАЛ</span><h2>Ход партии</h2></div></div><div className="game-log">{room.log.slice().reverse().map((line,i)=><p key={i}>{line}</p>)}</div></section>
