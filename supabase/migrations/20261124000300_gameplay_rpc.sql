@@ -126,3 +126,42 @@ begin
     end if;
   end if;
 end $$;
+
+
+-- Close the direct player-insert path: all joins must pass through password/capacity checks.
+drop policy if exists "users can join as themselves" on public.game_room_players;
+revoke insert on public.game_room_players from authenticated;
+revoke update (character) on public.game_room_players from authenticated;
+
+create or replace function public.create_game_room(
+  p_room_code text,
+  p_display_name text,
+  p_settings jsonb,
+  p_state jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'Authentication required'; end if;
+  if p_room_code is null or p_room_code !~ '^[A-Z0-9]{6}$' then
+    raise exception 'Некорректный код комнаты';
+  end if;
+  if p_display_name is null or char_length(btrim(p_display_name)) not between 1 and 24 then
+    raise exception 'Имя должно содержать от 1 до 24 символов';
+  end if;
+  if jsonb_typeof(p_settings) <> 'object' or jsonb_typeof(p_state) <> 'object' then
+    raise exception 'Некорректные настройки или состояние комнаты';
+  end if;
+  insert into public.game_rooms(code, host_user_id, host_name, settings, state)
+  values (p_room_code, v_uid, btrim(p_display_name), p_settings, p_state);
+  insert into public.game_room_players(room_code, user_id, display_name)
+  values (p_room_code, v_uid, btrim(p_display_name));
+end;
+$function$;
+
+grant execute on function public.create_game_room(text, text, jsonb, jsonb) to authenticated;
