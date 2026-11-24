@@ -15,8 +15,11 @@ export function generateCharacter(): CharacterCard {
   const age = ageRoll < 0.70 ? integer(18, 40) : ageRoll < 0.82 ? integer(12, 17) : integer(41, 82);
   const sexLabel = pick(CHARACTER_TEXTS.sex);
   const sex: CharacterSex = sexLabel === "Мужчина" ? "male" : sexLabel === "Женщина" ? "female" : "other";
-  const level = pick(CHARACTER_TEXTS.educationLevels);
-  const educationType = level === "Без образования" ? "Нет" : pick(CHARACTER_TEXTS.educationTypes);
+  const hasEducation = age >= 21 && Math.random() >= 0.25;
+  const level = hasEducation
+    ? pick(CHARACTER_TEXTS.educationLevels.filter((item) => item !== "Без образования"))
+    : "Без образования";
+  const educationType = hasEducation ? pick(CHARACTER_TEXTS.educationTypes) : "Нет";
   const profession = age <= 14 ? "Безработный" : pick(CHARACTER_TEXTS.professions);
   const maxExperience = getMaxExperienceMonths(age);
   const experienceMonths = maxExperience === 0 ? 0 : integer(0, maxExperience);
