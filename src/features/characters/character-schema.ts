@@ -7,8 +7,17 @@
 
 export type CharacterSex = "male" | "female" | "other";
 
+export interface SpecialCard {
+  name: string;
+  description: string;
+  /** Optional engine command. Missing action means a social / honor-system effect. */
+  action?: string;
+}
+
 export interface CharacterCard {
   profession: string;
+  educationType: string;
+  educationLevel: string;
   /** Completed months of professional experience. */
   experienceMonths: number;
   age: number;
@@ -23,7 +32,7 @@ export interface CharacterCard {
   facts: string[];
   motives: string[];
   maritalStatus: string;
-  specialCards: string[];
+  specialCards: SpecialCard[];
 }
 
 export const MAX_EXPERIENCE_MONTHS = 600;
