@@ -138,3 +138,76 @@ begin
     end if;
   end if;
 end $$;
+
+
+-- Join by room code without exposing room contents to non-members.
+create or replace function public.join_game_room(
+  p_room_code text,
+  p_display_name text,
+  p_password text default ''
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $join$
+declare
+  v_room public.game_rooms%rowtype;
+  v_user_id uuid := auth.uid();
+  v_password text;
+  v_max_players integer;
+  v_player_count integer;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required';
+  end if;
+
+  if p_display_name is null or char_length(btrim(p_display_name)) not between 1 and 24 then
+    raise exception 'Имя должно содержать от 1 до 24 символов';
+  end if;
+
+  select * into v_room
+  from public.game_rooms
+  where code = upper(btrim(p_room_code))
+  for update;
+
+  if not found then
+    raise exception 'Комната не найдена';
+  end if;
+
+  if v_room.status <> 'lobby' then
+    raise exception 'Партия уже началась';
+  end if;
+
+  v_password := coalesce(v_room.settings->>'roomPassword', '');
+  v_max_players := coalesce((v_room.settings->>'maxPlayers')::integer, 20);
+
+  if v_password <> coalesce(p_password, '') then
+    raise exception 'Неверный пароль комнаты';
+  end if;
+
+  select count(*) into v_player_count
+  from public.game_room_players
+  where room_code = v_room.code;
+
+  if v_player_count >= v_max_players then
+    raise exception 'Комната заполнена';
+  end if;
+
+  if exists (
+    select 1 from public.game_room_players
+    where room_code = v_room.code
+      and lower(display_name) = lower(btrim(p_display_name))
+      and user_id <> v_user_id
+  ) then
+    raise exception 'Это имя уже занято';
+  end if;
+
+  insert into public.game_room_players(room_code, user_id, display_name)
+  values (v_room.code, v_user_id, btrim(p_display_name))
+  on conflict (room_code, user_id)
+  do update set display_name = excluded.display_name;
+end;
+$join$;
+
+grant execute on function public.join_game_room(text, text, text) to authenticated;
