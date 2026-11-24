@@ -67,7 +67,109 @@ export default function Home() {
     return lines.join("\n");
   }, [character]);
 
-  function applySpecialCard(card: SpecialCard) {\n    if (specialUsed) return;\n    const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)];\n    const updated = { ...character };\n    let message = "";\n    switch (card.action) {\n      case "temperament_random": updated.temperament = pick(CHARACTER_TEXTS.temperament); message = "Темперамент изменён."; break;\n      case "profession_random": updated.profession = updated.age <= 14 ? "Безработный" : pick(CHARACTER_TEXTS.professions); message = "Профессия изменена."; break;\n      case "education_type_random": updated.educationType = pick(CHARACTER_TEXTS.educationTypes); message = "Направление образования изменено."; break;\n      case "education_level_random": updated.educationLevel = pick(CHARACTER_TEXTS.educationLevels); message = "Уровень образования изменён."; break;\n      case "age_random": updated.age = Math.floor(Math.random() * 65) + 18; updated.experienceMonths = 0; message = "Возраст изменён, стаж пересчитан."; break;\n      case "body_random": updated.bodyAndHeight = `${pick(CHARACTER_TEXTS.body)} · Рост ${Math.floor(Math.random() * 61) + 145} см`; message = "Внешность изменена."; break;\n      case "habit_positive_random": updated.habits = [pick(CHARACTER_TEXTS.habits.positive)]; message = "Привычка заменена на полезную."; break;\n      case "habit_negative_random": updated.habits = [pick(CHARACTER_TEXTS.habits.negative)]; message = "Привычка заменена на вредную."; break;\n      case "health_random": updated.health = pick(CHARACTER_TEXTS.health); message = "Состояние здоровья изменено."; break;\n      case "phobia_add_random": updated.phobias = [pick(CHARACTER_TEXTS.phobias)]; message = "Фобия изменена."; break;\n      case "phobia_remove": updated.phobias = []; message = "Фобия удалена."; break;\n      case "hobby_reroll": updated.hobbies = [pick(CHARACTER_TEXTS.hobbies)]; message = "Хобби изменено."; break;\n      case "inventory_add_random": updated.inventory = [...updated.inventory, pick(CHARACTER_TEXTS.inventory)]; message = "Предмет добавлен в инвентарь."; break;\n      case "inventory_remove_random": updated.inventory = []; message = "Инвентарь очищен."; break;\n      case "fact_add_random": updated.facts = [...updated.facts, pick(CHARACTER_TEXTS.facts)]; message = "Факт добавлен."; break;\n      case "motive_random": updated.motives = [pick(CHARACTER_TEXTS.motives)]; message = "Мотив изменён."; break;\n      case "marital_status_random": updated.maritalStatus = pick(CHARACTER_TEXTS.maritalStatus); message = "Семейное положение изменено."; break;\n      case "experience_reset": updated.experienceMonths = 0; message = "Опыт работы обнулён."; break;\n      case "experience_increase_random": case "experience_reroll": updated.experienceMonths = Math.floor(Math.random() * (Math.min(600, Math.max(0, updated.age - 14) * 12) + 1)); message = "Опыт работы изменён."; break;\n      case "sex_toggle": updated.sex = updated.sex === "male" ? "female" : "male"; message = "Пол изменён."; break;\n      case undefined: message = "Эффект этой карты выполняется по правилам партии."; break;\n      default: message = "Для этой карты требуется игровая партия и взаимодействие с другими игроками. В одиночном генераторе такой эффект пока недоступен."; break;\n    }\n    setCharacter(normalizeWorkHistory(updated));\n    setSpecialUsed(true);\n    setActionNotice(message);\n  }\n\n  async function copyCard() {
+  function applySpecialCard(card: SpecialCard) {
+    if (specialUsed) return;
+    const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)];
+    const updated = { ...character };
+    let message = "";
+
+    switch (card.action) {
+      case "temperament_random":
+        updated.temperament = pick(CHARACTER_TEXTS.temperament);
+        message = "Темперамент изменён.";
+        break;
+      case "profession_random":
+        updated.profession = updated.age <= 14 ? "Безработный" : pick(CHARACTER_TEXTS.professions);
+        message = "Профессия изменена.";
+        break;
+      case "education_type_random":
+        updated.educationType = pick(CHARACTER_TEXTS.educationTypes);
+        message = "Направление образования изменено.";
+        break;
+      case "education_level_random":
+        updated.educationLevel = pick(CHARACTER_TEXTS.educationLevels);
+        message = "Уровень образования изменён.";
+        break;
+      case "age_random":
+        updated.age = Math.floor(Math.random() * 65) + 18;
+        updated.experienceMonths = 0;
+        message = "Возраст изменён, стаж пересчитан.";
+        break;
+      case "body_random":
+        updated.bodyAndHeight = `${pick(CHARACTER_TEXTS.body)} · Рост ${Math.floor(Math.random() * 61) + 145} см`;
+        message = "Внешность изменена.";
+        break;
+      case "habit_positive_random":
+        updated.habits = [pick(CHARACTER_TEXTS.habits.positive)];
+        message = "Привычка заменена на полезную.";
+        break;
+      case "habit_negative_random":
+        updated.habits = [pick(CHARACTER_TEXTS.habits.negative)];
+        message = "Привычка заменена на вредную.";
+        break;
+      case "health_random":
+        updated.health = pick(CHARACTER_TEXTS.health);
+        message = "Состояние здоровья изменено.";
+        break;
+      case "phobia_add_random":
+        updated.phobias = [pick(CHARACTER_TEXTS.phobias)];
+        message = "Фобия изменена.";
+        break;
+      case "phobia_remove":
+        updated.phobias = [];
+        message = "Фобия удалена.";
+        break;
+      case "hobby_reroll":
+        updated.hobbies = [pick(CHARACTER_TEXTS.hobbies)];
+        message = "Хобби изменено.";
+        break;
+      case "inventory_add_random":
+        updated.inventory = [...updated.inventory, pick(CHARACTER_TEXTS.inventory)];
+        message = "Предмет добавлен в инвентарь.";
+        break;
+      case "inventory_remove_random":
+        updated.inventory = [];
+        message = "Инвентарь очищен.";
+        break;
+      case "fact_add_random":
+        updated.facts = [...updated.facts, pick(CHARACTER_TEXTS.facts)];
+        message = "Факт добавлен.";
+        break;
+      case "motive_random":
+        updated.motives = [pick(CHARACTER_TEXTS.motives)];
+        message = "Мотив изменён.";
+        break;
+      case "marital_status_random":
+        updated.maritalStatus = pick(CHARACTER_TEXTS.maritalStatus);
+        message = "Семейное положение изменено.";
+        break;
+      case "experience_reset":
+        updated.experienceMonths = 0;
+        message = "Опыт работы обнулён.";
+        break;
+      case "experience_increase_random":
+      case "experience_reroll":
+        updated.experienceMonths = Math.floor(Math.random() * (Math.min(600, Math.max(0, updated.age - 14) * 12) + 1));
+        message = "Опыт работы изменён.";
+        break;
+      case "sex_toggle":
+        updated.sex = updated.sex === "male" ? "female" : "male";
+        message = "Пол изменён.";
+        break;
+      case undefined:
+        message = "Эффект этой карты выполняется по правилам партии.";
+        break;
+      default:
+        message = "Для этой карты требуется игровая партия и взаимодействие с другими игроками. В одиночном генераторе такой эффект пока недоступен.";
+        break;
+    }
+
+    setCharacter(normalizeWorkHistory(updated));
+    setSpecialUsed(true);
+    setActionNotice(message);
+  }
+
+  async function copyCard() {
     await navigator.clipboard.writeText(cardText);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
