@@ -61,7 +61,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       try {
         const { user } = await ensureAnonymousSession();
         const activeCode = sessionStorage.getItem("shelter-sonara-active-code");
-        if (activeCode) {
+        if (activeCode && (!routeCode || activeCode === routeCode.toUpperCase())) {
           const { room: row, players } = await loadOnlineRoom(activeCode);
           const state = row.state as unknown as Room;
           if (!cancelled) {
@@ -106,11 +106,12 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
         setRoom(current => {
           if (!current || current.code !== row.code) return current;
           const state = row.state as unknown as Room;
-          return {
+          const next: Room = {
             ...state, code: row.code, hostId: row.host_user_id, hostName: row.host_name, status: row.status,
             settings: { ...state.settings, ...(row.settings as GameSettings) },
             players: players.map(p => ({ id: p.user_id, name: p.display_name, alive: p.is_alive })),
           };
+          return JSON.stringify(current) === JSON.stringify(next) ? current : next;
         });
       }).catch(error => setNotice(error instanceof Error ? error.message : "Потеряно соединение с комнатой."));
     });
