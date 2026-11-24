@@ -46,6 +46,16 @@ export default function Home() {
   const [showSpecial, setShowSpecial] = useState(true);
   const [specialUsed, setSpecialUsed] = useState(false);
   const [actionNotice, setActionNotice] = useState("");
+  const [revealedFields, setRevealedFields] = useState<Set<string>>(() => new Set());
+
+  function toggleRevealed(field: string) {
+    setRevealedFields((current) => {
+      const next = new Set(current);
+      if (next.has(field)) next.delete(field);
+      else next.add(field);
+      return next;
+    });
+  }
   const cardText = useMemo(() => {
     const lines = [
       "ПЕРСОНАЖ — SHELTER SONARA",
@@ -182,12 +192,12 @@ export default function Home() {
         <div className="eyebrow"><span className="pulse" /> ДОСТУП К ЛИЧНОМУ ДЕЛУ ОТКРЫТ</div>
         <h1>Кто окажется<br/><em>внутри бункера?</em></h1>
         <p>Судьба каждого решается случайно. Создай персонажа и узнай, какой багаж он принесёт с собой в убежище.</p>
-        <div className="hero-actions"><button className="primary" onClick={() => { setCharacter(generateCharacter()); setSpecialUsed(false); setActionNotice(""); }}><span>↻</span> Сгенерировать персонажа</button><button className="secondary" onClick={copyCard}>▣ {copied ? "Скопировано" : "Копировать анкету"}</button></div>
+        <div className="hero-actions"><button className="primary" onClick={() => { setCharacter(generateCharacter()); setSpecialUsed(false); setActionNotice(""); setRevealedFields(new Set()); }}><span>↻</span> Сгенерировать персонажа</button><button className="secondary" onClick={copyCard}>▣ {copied ? "Скопировано" : "Копировать анкету"}</button></div>
       </section>
       <section className="dossier">
         <div className="dossier-head"><div><div className="eyebrow muted">ЛИЧНОЕ ДЕЛО / № {String(character.age * 137 + character.experienceMonths).padStart(5, "0")}</div><h2>Карточка персонажа</h2></div><span className="stamp">CONFIDENTIAL</span></div>
-        <div className="identity"><div className="avatar">{character.sex === "male" ? "М" : "Ж"}</div><div className="identity-main"><span className="small-label">ПРОФЕССИЯ · ОПЫТ РАБОТЫ</span><h3>{character.profession}<span className="experience-inline"> · {experienceLabel(character.experienceMonths)}</span></h3><p>{character.sex === "male" ? "Мужчина" : character.sex === "female" ? "Женщина" : "Другой"} <span>·</span> {character.age} лет</p></div><div className="identity-index"><span>ДОСЬЕ</span><strong>#{String(character.age * 137 + character.experienceMonths).padStart(5, "0")}</strong></div></div>
-        <div className="stats-grid"><article className="stat stat-education"><span className="small-label">Образование</span><p>{character.educationType}, {character.educationLevel}</p></article>{sections.map((section, index) => <article className={`stat stat-${index}`} key={section.key}><span className="small-label">{section.title}</span><p>{section.key === "age" ? `${character.age} лет · ${character.sex === "male" ? "Мужской" : character.sex === "female" ? "Женский" : "Другой"}` : valueText(character[section.key])}</p></article>)}</div>
+        <div className="identity"><div className="avatar">{character.sex === "male" ? "М" : "Ж"}</div><div className="identity-main"><span className="small-label">ДАННЫЕ ПЕРСОНАЖА</span><h3>{character.sex === "male" ? "Мужчина" : character.sex === "female" ? "Женщина" : "Другой"}</h3><p>{character.age} лет</p></div><div className="identity-index"><span>ДОСЬЕ</span><strong>#{String(character.age * 137 + character.experienceMonths).padStart(5, "0")}</strong></div></div>
+        <div className="stats-grid"><button type="button" className={`stat stat-profession disclosure-item ${revealedFields.has("profession") ? "is-revealed" : "is-hidden"}`} onClick={() => toggleRevealed("profession")} aria-pressed={revealedFields.has("profession")}><span className="small-label">Профессия</span><p>{character.profession}</p><small>{revealedFields.has("profession") ? "Раскрыто" : "Скрыто · нажмите, чтобы раскрыть"}</small></button><button type="button" className={`stat stat-experience disclosure-item ${revealedFields.has("experience") ? "is-revealed" : "is-hidden"}`} onClick={() => toggleRevealed("experience")} aria-pressed={revealedFields.has("experience")}><span className="small-label">Опыт работы</span><p>{experienceLabel(character.experienceMonths)}</p><small>{revealedFields.has("experience") ? "Раскрыто" : "Скрыто · нажмите, чтобы раскрыть"}</small></button><button type="button" className={`stat stat-education disclosure-item ${revealedFields.has("education") ? "is-revealed" : "is-hidden"}`} onClick={() => toggleRevealed("education")} aria-pressed={revealedFields.has("education")}><span className="small-label">Образование</span><p>{character.educationType}, {character.educationLevel}</p><small>{revealedFields.has("education") ? "Раскрыто" : "Скрыто · нажмите, чтобы раскрыть"}</small></button>{sections.map((section, index) => <button type="button" className={`stat stat-${index} disclosure-item ${revealedFields.has(String(section.key)) ? "is-revealed" : "is-hidden"}`} key={section.key} onClick={() => toggleRevealed(String(section.key))} aria-pressed={revealedFields.has(String(section.key))}><span className="small-label">{section.title}</span><p>{section.key === "age" ? `${character.age} лет · ${character.sex === "male" ? "Мужской" : character.sex === "female" ? "Женский" : "Другой"}` : valueText(character[section.key])}</p><small>{revealedFields.has(String(section.key)) ? "Раскрыто" : "Скрыто · нажмите, чтобы раскрыть"}</small></button>)}</div>
         <div className="special-head"><div><span className="small-label">ОСОБЫЕ ВОЗМОЖНОСТИ</span><h3>Спецкарты</h3></div><button className="text-button" onClick={() => setShowSpecial(!showSpecial)}>{showSpecial ? "Скрыть" : "Показать"}</button></div>
         {showSpecial && <div className="special-list">{character.specialCards.map((card, index) => <button type="button" className={`special-card special-card-button${specialUsed ? " is-used" : ""}`} key={`${card.name}-${index}`} onClick={() => applySpecialCard(card)} disabled={specialUsed}><span className="card-glyph">✳</span><span className="special-card-content"><strong>{card.name}</strong><span>{card.description}</span><small>{specialUsed ? "Карта использована" : "Нажмите, чтобы применить"}</small></span></button>)}</div>}{actionNotice && <p className="action-notice" role="status">{actionNotice}</p>}
         <footer className="dossier-foot"><span>ИГРА «БУНКЕР» · ГЕНЕРАЦИЯ СЛУЧАЙНАЯ</span><span>SONARA SYSTEMS <b>●</b></span></footer>
