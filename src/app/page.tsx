@@ -216,7 +216,7 @@ export default function Home() {
 
   return (
     <main className="shell">
-      <header className="topbar"><a className="brand" href="#"><span className="brand-mark">S</span><span>SHELTER <b>SONARA</b></span></a><nav className="site-nav"><a className="active" href="/">Персонажи</a><a href="/catastrophes">Генератор катастроф</a></nav></header>
+      <header className="topbar"><a className="brand" href="#"><span className="brand-mark">S</span><span>SHELTER <b>SONARA</b></span></a><nav className="site-nav"><a className="active" href="/">Персонажи</a><a href="/catastrophes">Катастрофы</a><a href="/play">Играть онлайн</a></nav></header>
       <section className="hero">
         <div className="eyebrow"><span className="pulse" /> ДОСТУП К ЛИЧНОМУ ДЕЛУ ОТКРЫТ</div>
         <h1>Кто окажется<br/><em>внутри бункера?</em></h1>
