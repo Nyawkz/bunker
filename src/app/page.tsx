@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { generateCharacter } from "@/features/characters/character-generator";
 import type { CharacterCard, SpecialCard } from "@/features/characters/character-schema";
-import { CHARACTER_TEXTS } from "../../Texts";
+import { CHARACTER_PACKS, getCharacterTexts, type CharacterPackId } from "../../Texts";
 import { normalizeWorkHistory } from "@/features/characters/character-schema";
 
 const sections: { title: string; key: keyof CharacterCard }[] = [
@@ -41,19 +41,33 @@ function valueText(value: unknown): string {
 }
 
 export default function Home() {
-  const [character, setCharacter] = useState<CharacterCard>(() => generateCharacter());
+  const [selectedPacks, setSelectedPacks] = useState<CharacterPackId[]>(["basic"]);
+  const [character, setCharacter] = useState<CharacterCard>(() => generateCharacter(["basic"]));
   const [copied, setCopied] = useState(false);
   const [showSpecial, setShowSpecial] = useState(true);
   const [specialUsed, setSpecialUsed] = useState(false);
   const [actionNotice, setActionNotice] = useState("");
   const [revealedFields, setRevealedFields] = useState<Set<string>>(() => new Set());
+  const activeTexts = getCharacterTexts(selectedPacks);
+
+  function togglePack(packId: CharacterPackId) {
+    const next = selectedPacks.includes(packId)
+      ? selectedPacks.filter((id) => id !== packId)
+      : [...selectedPacks, packId];
+    if (!next.length) return;
+    setSelectedPacks(next);
+    setCharacter(generateCharacter(next));
+    setSpecialUsed(false);
+    setActionNotice("");
+    setRevealedFields(new Set());
+  }
 
   function educationForAge(age: number) {
     const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
     if (age < 18) return { educationType: "Нет", educationLevel: "Без образования" };
-    if (age <= 21) return { educationType: pick(CHARACTER_TEXTS.educationTypes), educationLevel: `${Math.floor(Math.random() * (age - 17)) + 1} курс` };
+    if (age <= 21) return { educationType: pick(activeTexts.educationTypes), educationLevel: `${Math.floor(Math.random() * (age - 17)) + 1} курс` };
     if (Math.random() < 0.25) return { educationType: "Нет", educationLevel: "Без образования" };
-    return { educationType: pick(CHARACTER_TEXTS.educationTypes), educationLevel: pick(CHARACTER_TEXTS.educationLevels.filter((item) => item !== "Без образования")) };
+    return { educationType: pick(activeTexts.educationTypes), educationLevel: pick(activeTexts.educationLevels.filter((item) => item !== "Без образования")) };
   }
 
   function toggleRevealed(field: string) {
@@ -93,11 +107,11 @@ export default function Home() {
 
     switch (card.action) {
       case "temperament_random":
-        updated.temperament = pick(CHARACTER_TEXTS.temperament);
+        updated.temperament = pick(activeTexts.temperament);
         message = "Темперамент изменён.";
         break;
       case "profession_random":
-        updated.profession = updated.age <= 14 ? "Безработный" : pick(CHARACTER_TEXTS.professions);
+        updated.profession = updated.age <= 14 ? "Безработный" : pick(activeTexts.professions);
         message = "Профессия изменена.";
         break;
       case "education_type_random": {
@@ -121,23 +135,23 @@ export default function Home() {
         message = "Возраст изменён, образование и стаж пересчитаны."
         break;
       case "body_random":
-        updated.bodyAndHeight = `${pick(CHARACTER_TEXTS.body)} · Рост ${Math.floor(Math.random() * 61) + 145} см`;
+        updated.bodyAndHeight = `${pick(activeTexts.body)} · Рост ${Math.floor(Math.random() * 61) + 145} см`;
         message = "Внешность изменена.";
         break;
       case "habit_positive_random":
-        updated.habits = [pick(CHARACTER_TEXTS.habits.positive)];
+        updated.habits = [pick(activeTexts.habits.positive)];
         message = "Привычка заменена на полезную.";
         break;
       case "habit_negative_random":
-        updated.habits = [pick(CHARACTER_TEXTS.habits.negative)];
+        updated.habits = [pick(activeTexts.habits.negative)];
         message = "Привычка заменена на вредную.";
         break;
       case "health_random":
-        updated.health = pick(CHARACTER_TEXTS.health);
+        updated.health = pick(activeTexts.health);
         message = "Состояние здоровья изменено.";
         break;
       case "phobia_add_random":
-        updated.phobias = [pick(CHARACTER_TEXTS.phobias)];
+        updated.phobias = [pick(activeTexts.phobias)];
         message = "Фобия изменена.";
         break;
       case "phobia_remove":
@@ -145,11 +159,11 @@ export default function Home() {
         message = "Фобия удалена.";
         break;
       case "hobby_reroll":
-        updated.hobbies = [pick(CHARACTER_TEXTS.hobbies)];
+        updated.hobbies = [pick(activeTexts.hobbies)];
         message = "Хобби изменено.";
         break;
       case "inventory_add_random":
-        updated.inventory = [...updated.inventory, pick(CHARACTER_TEXTS.inventory)];
+        updated.inventory = [...updated.inventory, pick(activeTexts.inventory)];
         message = "Предмет добавлен в инвентарь.";
         break;
       case "inventory_remove_random":
@@ -157,15 +171,15 @@ export default function Home() {
         message = "Инвентарь очищен.";
         break;
       case "fact_add_random":
-        updated.facts = [...updated.facts, pick(CHARACTER_TEXTS.facts)];
+        updated.facts = [...updated.facts, pick(activeTexts.facts)];
         message = "Факт добавлен.";
         break;
       case "motive_random":
-        updated.motives = [pick(CHARACTER_TEXTS.motives)];
+        updated.motives = [pick(activeTexts.motives)];
         message = "Мотив изменён.";
         break;
       case "marital_status_random":
-        updated.maritalStatus = pick(CHARACTER_TEXTS.maritalStatus);
+        updated.maritalStatus = pick(activeTexts.maritalStatus);
         message = "Семейное положение изменено.";
         break;
       case "experience_reset":
@@ -207,7 +221,23 @@ export default function Home() {
         <div className="eyebrow"><span className="pulse" /> ДОСТУП К ЛИЧНОМУ ДЕЛУ ОТКРЫТ</div>
         <h1>Кто окажется<br/><em>внутри бункера?</em></h1>
         <p>Судьба каждого решается случайно. Создай персонажа и узнай, какой багаж он принесёт с собой в убежище.</p>
-        <div className="hero-actions"><button className="primary" onClick={() => { setCharacter(generateCharacter()); setSpecialUsed(false); setActionNotice(""); setRevealedFields(new Set()); }}><span>↻</span> Сгенерировать персонажа</button><button className="secondary" onClick={copyCard}>▣ {copied ? "Скопировано" : "Копировать анкету"}</button></div>
+        <div className="hero-actions"><button className="primary" onClick={() => { setCharacter(generateCharacter(selectedPacks)); setSpecialUsed(false); setActionNotice(""); setRevealedFields(new Set()); }}><span>↻</span> Сгенерировать персонажа</button><button className="secondary" onClick={copyCard}>▣ {copied ? "Скопировано" : "Копировать анкету"}</button></div>
+      </section>
+      <section className="packs-panel" aria-label="Паки контента">
+        <div className="packs-heading">
+          <div><span className="small-label">НАСТРОЙКА ГЕНЕРАЦИИ</span><h2>Паки контента</h2></div>
+          <span className="packs-count">{selectedPacks.length} ВКЛЮЧЕНО</span>
+        </div>
+        <p className="packs-description">Выбери один набор или смешай несколько. Персонажи будут генерироваться только из включённых паков.</p>
+        <div className="pack-options">
+          {Object.values(CHARACTER_PACKS).map((pack) => (
+            <button type="button" key={pack.id} className={`pack-option ${selectedPacks.includes(pack.id) ? "is-selected" : ""}`} onClick={() => togglePack(pack.id as CharacterPackId)} aria-pressed={selectedPacks.includes(pack.id)}>
+              <span className="pack-option-top"><strong>{pack.name}</strong><span>{selectedPacks.includes(pack.id) ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН"}</span></span>
+              <span className="pack-option-description">{pack.description}</span>
+            </button>
+          ))}
+        </div>
+        <p className="packs-hint">Нужно оставить включённым хотя бы один пак. В «18+» генерируются только совершеннолетние персонажи.</p>
       </section>
       <section className="dossier">
         <div className="dossier-head"><div><div className="eyebrow muted">ЛИЧНОЕ ДЕЛО / № {String(character.age * 137 + character.experienceMonths).padStart(5, "0")}</div><h2>Карточка персонажа</h2></div><span className="stamp">CONFIDENTIAL</span></div>
