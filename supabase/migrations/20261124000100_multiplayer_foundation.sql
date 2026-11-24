@@ -41,16 +41,42 @@ alter table public.game_rooms enable row level security;
 alter table public.game_room_players enable row level security;
 alter table public.game_room_events enable row level security;
 
+create or replace function public.is_game_room_member(p_room_code text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.game_rooms r
+    where r.code = p_room_code and r.host_user_id = (select auth.uid())
+  ) or exists (
+    select 1 from public.game_room_players p
+    where p.room_code = p_room_code and p.user_id = (select auth.uid())
+  );
+$;
+
+create or replace function public.is_game_room_host(p_room_code text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.game_rooms r
+    where r.code = p_room_code and r.host_user_id = (select auth.uid())
+  );
+$;
+
+grant execute on function public.is_game_room_member(text) to authenticated;
+grant execute on function public.is_game_room_host(text) to authenticated;
+
 drop policy if exists "room members can read rooms" on public.game_rooms;
 create policy "room members can read rooms"
   on public.game_rooms for select to authenticated
-  using (
-    host_user_id = (select auth.uid())
-    or exists (
-      select 1 from public.game_room_players p
-      where p.room_code = game_rooms.code and p.user_id = (select auth.uid())
-    )
-  );
+  using (public.is_game_room_member(code));
 
 drop policy if exists "authenticated users can create own rooms" on public.game_rooms;
 create policy "authenticated users can create own rooms"
@@ -66,17 +92,7 @@ create policy "host can update room"
 drop policy if exists "room members can read players" on public.game_room_players;
 create policy "room members can read players"
   on public.game_room_players for select to authenticated
-  using (
-    user_id = (select auth.uid())
-    or exists (
-      select 1 from public.game_rooms r
-      where r.code = game_room_players.room_code and r.host_user_id = (select auth.uid())
-    )
-    or exists (
-      select 1 from public.game_room_players p
-      where p.room_code = game_room_players.room_code and p.user_id = (select auth.uid())
-    )
-  );
+  using (public.is_game_room_member(room_code));
 
 drop policy if exists "users can join as themselves" on public.game_room_players;
 create policy "users can join as themselves"
@@ -92,36 +108,19 @@ create policy "players can update own player row"
 drop policy if exists "room members can read events" on public.game_room_events;
 create policy "room members can read events"
   on public.game_room_events for select to authenticated
-  using (
-    exists (
-      select 1 from public.game_rooms r
-      where r.code = game_room_events.room_code and r.host_user_id = (select auth.uid())
-    )
-    or exists (
-      select 1 from public.game_room_players p
-      where p.room_code = game_room_events.room_code and p.user_id = (select auth.uid())
-    )
-  );
+  using (public.is_game_room_member(room_code));
 
 drop policy if exists "members can append own events" on public.game_room_events;
 create policy "members can append own events"
   on public.game_room_events for insert to authenticated
   with check (
     actor_user_id = (select auth.uid())
-    and (
-      exists (
-        select 1 from public.game_rooms r
-        where r.code = game_room_events.room_code and r.host_user_id = (select auth.uid())
-      )
-      or exists (
-        select 1 from public.game_room_players p
-        where p.room_code = game_room_events.room_code and p.user_id = (select auth.uid())
-      )
-    )
+    and public.is_game_room_member(room_code)
   );
 
 grant select, insert, update on public.game_rooms to authenticated;
-grant select, insert, update on public.game_room_players to authenticated;
+grant select, insert on public.game_room_players to authenticated;
+grant update (display_name, character) on public.game_room_players to authenticated;
 grant select, insert on public.game_room_events to authenticated;
 grant usage, select on sequence public.game_room_events_id_seq to authenticated;
 
