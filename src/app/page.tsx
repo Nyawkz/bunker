@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { generateCharacter } from "@/features/characters/character-generator";
 import type { CharacterCard, SpecialCard } from "@/features/characters/character-schema";
-import { CHARACTER_TEXTS } from "../../../Texts";
+import { CHARACTER_TEXTS } from "../../Texts";
 import { normalizeWorkHistory } from "@/features/characters/character-schema";
 
 const sections: { title: string; key: keyof CharacterCard }[] = [
