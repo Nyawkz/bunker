@@ -100,7 +100,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     if (!room || !isHost || room.players.length < 2) { setNotice("Для начала нужно минимум два игрока."); return; }
     const order = room.settings.turnOrder.length ? room.settings.turnOrder : room.players.map(p => p.id);
     const players = room.players.map(p => ({ ...p, character: generateCharacter(room.settings.packs), alive: true }));
-    setRoom({ ...room, players: order.map(id => players.find(p => p.id === id)!).filter(Boolean), status: "playing", revealedCount: 3, votes: {}, runoff: null, voteIndex: 0, log: [...room.log, "Партия началась. Открыты первые три характеристики."] });
+    setRoom({ ...room, players: order.map(id => players.find(p => p.id === id)).filter((p): p is Player => Boolean(p)), status: room.players.length <= survivorsTarget(room.players.length) ? "finished" : "playing", revealedCount: 3, votes: {}, runoff: null, voteIndex: 0, log: [...room.log, room.players.length <= survivorsTarget(room.players.length) ? "Игроков уже не больше целевого состава. Партия завершена без изгнаний." : "Партия началась. Открыты первые три характеристики."] });
   }
   function castVote() {
     if (!room || !selectedVote || !localPlayerId || room.status !== "playing") return;
