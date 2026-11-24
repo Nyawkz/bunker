@@ -24,7 +24,6 @@ export interface CharacterCard {
   sex: CharacterSex;
   temperament: string;
   bodyAndHeight: string;
-  habits: string[];
   health: string;
   hobbies: string[];
   phobias: string[];
