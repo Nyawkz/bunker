@@ -19,13 +19,19 @@ const CATEGORIES: { key: keyof CharacterCard; label: string }[] = [
   { key: "experienceMonths", label: "Опыт работы" }, { key: "educationType", label: "Образование" },
   { key: "temperament", label: "Темперамент" }, { key: "bodyAndHeight", label: "Внешность" },
   { key: "health", label: "Здоровье" }, { key: "hobbies", label: "Хобби" }, { key: "phobias", label: "Фобии" },
-  { key: "inventory", label: "Инвентарь" }, { key: "facts", label: "Факты" },
+  { key: "inventory", label: "Инвентарь" }, { key: "facts", label: "Факты" }, { key: "habits", label: "Интересные факты" },
   { key: "motives", label: "Мотивы" }, { key: "maritalStatus", label: "Семейное положение" },
   { key: "specialCards", label: "Спецкарты" },
 ];
 const randomId = () => Math.random().toString(36).slice(2, 10);
 const makeCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();
-const asText = (v: unknown) => Array.isArray(v) ? v.join(" · ") : typeof v === "number" && v > 0 && v < 601 ? (v === 0 ? "0" : v >= 12 ? `${Math.floor(v / 12)} г. ${v % 12 ? (v % 12) + " мес." : ""}`.trim() : `${v} мес.`) : String(v ?? "—");
+const asText = (v: unknown, key: keyof CharacterCard) => {
+  if (key === "experienceMonths" && typeof v === "number") return v === 0 ? "Без опыта" : `${Math.floor(v / 12)} г. ${v % 12 ? (v % 12) + " мес." : ""}`.trim();
+  if (key === "sex") return v === "male" ? "Мужской" : v === "female" ? "Женский" : "Другой";
+  if (key === "specialCards" && Array.isArray(v)) return v.map((card) => `${card.name}: ${card.description}`).join(" · ");
+  if (Array.isArray(v)) return v.join(" · ");
+  return String(v ?? "—");
+};
 const survivorsTarget = (n: number) => Math.max(2, Math.floor(n / 2));
 const nextReveal = (count: number) => count === 3 ? 2 : 1;
 
@@ -36,7 +42,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   const [roomCode, setRoomCode] = useState(routeCode.toUpperCase());
   const [notice, setNotice] = useState("");
   const [localPlayerId, setLocalPlayerId] = useState("");
-  const [selectedVote, setSelectedVote] = useState("");
+  const [selectedVote, setSelectedVote] = useState("");\n  const [activeVoterId, setActiveVoterId] = useState("");
   const [loading, setLoading] = useState(true);
   const isHost = !!room && room.hostId === localPlayerId;
   const shareUrl = typeof window !== "undefined" && room ? `${window.location.origin}/code/${room.code}` : "";
@@ -52,7 +58,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   }, [room]);
 
   const alive = room?.players.filter(p => p.alive) ?? [];
-  const visibleCategories = useMemo(() => CATEGORIES.slice(0, room?.revealedCount ?? 0), [room?.revealedCount]);
+  const orderedCategories = useMemo(() => { if (!room) return CATEGORIES; const byKey = new Map(CATEGORIES.map(c => [String(c.key), c])); return room.settings.revealOrder.map(key => byKey.get(key)).filter((c): c is typeof CATEGORIES[number] => !!c); }, [room]);
 
   function createRoom() {
     const name = hostName.trim();
@@ -173,14 +179,14 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
         {room.status === "playing" && <section className="game-panel">
           <div className="game-panel-head"><div><span className="small-label">ЭТАП {room.voteIndex+1}</span><h2>{room.runoff ? "Повторное голосование" : "Обсуждение и голосование"}</h2></div><span className="room-code-large">{Object.keys(room.votes).length}/{alive.length}</span></div>
           <p className="game-muted">{room.runoff ? "Голосовать можно только между игроками с равным числом голосов." : "Время и порядок голосования не ограничены. Каждый выживший выбирает одного кандидата."}</p>
-          <div className="vote-grid">{alive.filter(p=>p.id!==localPlayerId && (!room.runoff || room.runoff.includes(p.id))).map(p=><button className={selectedVote===p.id?"vote-choice selected":"vote-choice"} key={p.id} onClick={()=>setSelectedVote(p.id)}><b>{p.name}</b><span>{room.votes[p.id] ? "Голос получен" : "Кандидат"}</span></button>)}</div>
+          <div className="vote-grid">{alive.filter(p=>p.id!==(isHost && activeVoterId ? activeVoterId : localPlayerId) && (!room.runoff || room.runoff.includes(p.id))).map(p=><button className={selectedVote===p.id?"vote-choice selected":"vote-choice"} key={p.id} onClick={()=>setSelectedVote(p.id)}><b>{p.name}</b><span>{room.votes[p.id] ? "Голос получен" : "Кандидат"}</span></button>)}</div>
           <button className="primary" onClick={castVote} disabled={!selectedVote}>Подтвердить голос</button>
           {isHost && <div className="host-actions"><button className="secondary" onClick={resetVotes}>Сбросить голоса</button><button className="primary" onClick={resolveVote}>Подвести итоги голосования</button></div>}
           {notice && <p className="game-notice">{notice}</p>}
         </section>}
         <section className="game-panel">
           <div className="game-panel-head"><div><span className="small-label">ОБЩАЯ ТАБЛИЦА</span><h2>Карты игроков</h2></div><span className="game-muted">Нажми на ячейку, чтобы открыть её</span></div>
-          <div className="game-table-wrap"><table className="game-table"><thead><tr><th>Характеристика</th>{room.players.map(p=><th key={p.id} className={!p.alive?"is-out":""}>{p.name}{!p.alive&&<small>ИЗГНАН</small>}</th>)}</tr></thead><tbody>{CATEGORIES.map((cat,index)=><tr key={cat.key}><th>{cat.label}</th>{room.players.map(p=>{const revealed=index<room.revealedCount||!p.alive;const value=p.character?asText(p.character[cat.key]):"—";return <td key={p.id} className={!p.alive?"is-out":revealed?"is-open":"is-closed"}>{revealed?value:"Скрыто"}</td>})}</tr>)}</tbody></table></div>
+          <div className="game-table-wrap"><table className="game-table"><thead><tr><th>Характеристика</th>{room.players.map(p=><th key={p.id} className={!p.alive?"is-out":""}>{p.name}{!p.alive&&<small>ИЗГНАН</small>}</th>)}</tr></thead><tbody>{orderedCategories.map((cat,index)=><tr key={cat.key}><th>{cat.label}</th>{room.players.map(p=>{const revealed=room.settings.revealOrder.indexOf(String(cat.key))<room.revealedCount||!p.alive;const value=p.character?asText(p.character[cat.key],cat.key):"—";return <td key={p.id} className={!p.alive?"is-out":revealed?"is-open":"is-closed"}>{revealed?value:"Скрыто"}</td>})}</tr>)}</tbody></table></div>
           {room.status==="finished"&&<div className="winner-note"><span className="small-label">СОСТАВ УБЕЖИЩА</span><h3>{alive.map(p=>p.name).join(", ")}</h3><p>Партия завершена. Все карты изгнанных игроков открыты.</p></div>}
         </section>
         <section className="game-panel"><div className="game-panel-head"><div><span className="small-label">ЖУРНАЛ</span><h2>Ход партии</h2></div></div><div className="game-log">{room.log.slice().reverse().map((line,i)=><p key={i}>{line}</p>)}</div></section>
