@@ -24,7 +24,8 @@ const CATEGORIES: { key: keyof CharacterCard; label: string }[] = [
   { key: "specialCards", label: "Спецкарты" },
 ];
 const randomId = () => Math.random().toString(36).slice(2, 10);
-const makeCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();\nconst shuffle = <T,>(items: T[]) => [...items].sort(() => Math.random() - 0.5);
+const makeCode = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+const shuffle = <T,>(items: T[]) => [...items].sort(() => Math.random() - 0.5);
 const asText = (v: unknown, key: keyof CharacterCard) => {
   if (key === "experienceMonths" && typeof v === "number") return v === 0 ? "Без опыта" : `${Math.floor(v / 12)} г. ${v % 12 ? (v % 12) + " мес." : ""}`.trim();
   if (key === "sex") return v === "male" ? "Мужской" : v === "female" ? "Женский" : "Другой";
@@ -42,7 +43,8 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   const [roomCode, setRoomCode] = useState(routeCode.toUpperCase());
   const [notice, setNotice] = useState("");
   const [localPlayerId, setLocalPlayerId] = useState("");
-  const [selectedVote, setSelectedVote] = useState("");\n  const [activeVoterId, setActiveVoterId] = useState("");
+  const [selectedVote, setSelectedVote] = useState("");
+  const [activeVoterId, setActiveVoterId] = useState("");
   const [loading, setLoading] = useState(true);
   const isHost = !!room && room.hostId === localPlayerId;
   const shareUrl = typeof window !== "undefined" && room ? `${window.location.origin}/code/${room.code}` : "";
