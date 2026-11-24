@@ -43,6 +43,26 @@ const asText = (v: unknown, key: keyof CharacterCard) => {
 const survivorsTarget = (n: number) => n === 2 ? 1 : Math.min(12, Math.max(2, Math.floor(n / 2)));
 const nextReveal = (voteIndex: number) => voteIndex === 0 ? 2 : 1;
 
+function mergeRoomPlayers(
+  statePlayers: Player[] | undefined,
+  databasePlayers: { user_id: string; display_name: string; is_alive: boolean; character?: CharacterCard | null }[],
+  localPlayerId: string,
+  ownCharacter?: CharacterCard | Record<string, unknown> | null,
+): Player[] {
+  const previous = new Map((statePlayers ?? []).map(player => [player.id, player]));
+  const order = new Map((statePlayers ?? []).map((player, index) => [player.id, index]));
+  return databasePlayers.map(player => {
+    const old = previous.get(player.user_id);
+    return {
+      ...old,
+      id: player.user_id,
+      name: player.display_name,
+      alive: player.is_alive,
+      character: player.character ?? (player.user_id === localPlayerId ? ownCharacter as CharacterCard | null : old?.character) ?? undefined,
+    };
+  }).sort((a, b) => (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER));
+}
+
 export default function GameClient({ mode, code: routeCode = "" }: { mode: "create" | "join"; code?: string }) {
   const [room, setRoom] = useState<Room | null>(null);
   const [playerName, setPlayerName] = useState("");
@@ -84,7 +104,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
               hostName: row.host_name,
               status: row.status,
               settings: { ...state.settings, ...(row.settings as GameSettings) },
-              players: players.map(p => ({ id: p.user_id, name: p.display_name, alive: p.is_alive, character: p.character ?? (p.user_id === user.id ? ownCharacter as CharacterCard | null : undefined) ?? undefined })),
+              players: mergeRoomPlayers(state.players, players, user.id, ownCharacter),
               revealedValues,
               revealedCards: Object.fromEntries(Object.entries(revealedValues).map(([id, values]) => [id, Object.keys(values)])),
             });
@@ -132,10 +152,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
           const next: Room = {
             ...state, code: row.code, hostId: row.host_user_id, hostName: row.host_name, status: row.status,
             settings: { ...state.settings, ...(row.settings as GameSettings) },
-            players: players.map(p => ({
-              id: p.user_id, name: p.display_name, alive: p.is_alive,
-              character: p.character ?? (p.user_id === localPlayerId ? ownCharacter as CharacterCard | null : null) ?? undefined,
-            })),
+            players: mergeRoomPlayers(state.players, players, localPlayerId, ownCharacter),
             revealedValues,
             revealedCards: Object.fromEntries(Object.entries(revealedValues).map(([id, values]) => [id, Object.keys(values)])),
           };
@@ -223,7 +240,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       const restored: Room = {
         ...state, code: row.code, hostId: row.host_user_id, hostName: row.host_name, status: row.status,
         settings: { ...state.settings, ...(row.settings as GameSettings) },
-        players: players.map(p => ({ id: p.user_id, name: p.display_name, alive: p.is_alive })),
+        players: mergeRoomPlayers(state.players, players, userId),
       };
       setLocalPlayerId(userId);
       sessionStorage.setItem("shelter-sonara-player-id", userId);
