@@ -1,4 +1,5 @@
 import { ensureAnonymousSession } from "@/lib/supabase/client";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 
 export type SupabaseRoomRow = {
   code: string;
@@ -71,7 +72,7 @@ export function subscribeOnlineRoom(code: string, onChange: () => void) {
   const supabase = (() => {
     try { return ensureAnonymousSession(); } catch { return null; }
   })();
-  let channel: ReturnType<Awaited<ReturnType<typeof ensureAnonymousSession>>["supabase"]["channel"]> | null = null;
+  let channel: RealtimeChannel | null = null;
   let active = true;
   void supabase?.then(({ supabase: client }) => {
     if (!active) return;
