@@ -2,7 +2,6 @@ import { CHARACTER_TEXTS } from "../../../Texts";
 import type { CharacterCard, CharacterSex, SpecialCard } from "./character-schema";
 import { getMaxExperienceMonths, normalizeWorkHistory } from "./character-schema";
 
-type Texts = typeof CHARACTER_TEXTS;
 const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
 const pickMany = <T,>(items: readonly T[], count: number): T[] => {
   const pool = [...items]; const result: T[] = [];
@@ -20,8 +19,8 @@ export function generateCharacter(): CharacterCard {
   const profession = age <= 14 ? "Безработный" : pick(CHARACTER_TEXTS.professions);
   const maxExperience = getMaxExperienceMonths(age);
   const experienceMonths = maxExperience === 0 ? 0 : integer(0, maxExperience);
-  const habits = [pick(CHARACTER_TEXTS.habits.positive), pick(CHARACTER_TEXTS.habits.negative)];
-  const specialCards = pickMany(CHARACTER_TEXTS.specialCards as SpecialCard[], integer(1, 2));
+  const habits = [pick([...CHARACTER_TEXTS.habits.positive, ...CHARACTER_TEXTS.habits.negative])];
+  const specialCards = pickMany(CHARACTER_TEXTS.specialCards as SpecialCard[], 1);
   const character: CharacterCard = {
     profession,
     educationType,
@@ -33,10 +32,10 @@ export function generateCharacter(): CharacterCard {
     bodyAndHeight: `${pick(CHARACTER_TEXTS.body)} · Рост ${integer(145, 205)} см`,
     habits,
     health: pick(CHARACTER_TEXTS.health),
-    hobbies: pickMany(CHARACTER_TEXTS.hobbies, 2),
+    hobbies: pickMany(CHARACTER_TEXTS.hobbies, 1),
     phobias: pickMany(CHARACTER_TEXTS.phobias, 1),
-    inventory: pickMany(CHARACTER_TEXTS.inventory, 2),
-    facts: pickMany(CHARACTER_TEXTS.facts, 2),
+    inventory: pickMany(CHARACTER_TEXTS.inventory, 1),
+    facts: pickMany(CHARACTER_TEXTS.facts, 1),
     motives: pickMany(CHARACTER_TEXTS.motives, 1),
     maritalStatus: pick(CHARACTER_TEXTS.maritalStatus),
     specialCards,
