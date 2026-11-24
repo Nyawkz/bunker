@@ -320,7 +320,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     try {
       const result = await getOnlineGameVoteTally(room.code, room.voteIndex);
       tally = result.votes;
-      setVoteProgress({ alive: result.total, voted: result.total, myVoteCast: voteProgress.myVoteCast });
+      setVoteProgress({ alive: result.total, voted: result.total, myVoteCast: false });
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Не удалось получить результаты голосования.");
       return;
@@ -335,7 +335,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       setNotice("Ничья: проведите повторное голосование между игроками с равным числом голосов.");
       return;
     }
-    if (leaders.length > 1) { setNotice("Повторное голосование снова завершилось ничьей. Проведите ещё один тур между этими игроками."); setRoom({ ...room, votes: {} }); setVoteProgress({ alive: alive.length, voted: 0 }); return; }
+    if (leaders.length > 1) { setNotice("Повторное голосование снова завершилось ничьей. Проведите ещё один тур между этими игроками."); setRoom({ ...room, votes: {} }); setVoteProgress({ alive: alive.length, voted: 0, myVoteCast: false }); return; }
     const eliminatedId = leaders[0];
     const eliminated = room.players.find(p => p.id === eliminatedId);
     if (!eliminated) return;
