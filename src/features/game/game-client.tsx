@@ -5,6 +5,8 @@ import Link from "next/link";
 import { generateCharacter } from "@/features/characters/character-generator";
 import type { CharacterCard } from "@/features/characters/character-schema";
 import { CHARACTER_PACKS, type CharacterPackId } from "../../../Texts";
+import { CATASTROPHES, type Catastrophe } from "@/features/catastrophes/catastrophes";
+import { generateShelter, type ShelterGeneration, getFoodShortageMonths } from "../../../Texts/Shelter";
 import { ensureAnonymousSession } from "@/lib/supabase/client";
 import {
   createOnlineRoom, joinOnlineRoom, loadOnlineRoom, saveOnlineLobby, subscribeOnlineRoom,
@@ -18,12 +20,16 @@ type Room = {
   code: string; hostId: string; hostName: string; players: Player[]; settings: GameSettings;
   status: "lobby" | "playing" | "finished"; revealLimit: number; revealedCards: Record<string, string[]>; voteIndex: number;
   votes: Record<string, string>; runoff: string[] | null; log: string[];
+  phase?: "briefing" | "discussion" | "voting";
+  catastrophe?: Catastrophe;
+  shelter?: ShelterGeneration;
   revealedValues?: Record<string, Record<string, unknown>>;
 };
 const STORAGE = "shelter-sonara-room:";
 const CATEGORIES: { key: keyof CharacterCard; label: string }[] = [
   { key: "age", label: "Возраст" }, { key: "sex", label: "Пол" }, { key: "profession", label: "Профессия" },
-  { key: "experienceMonths", label: "Опыт работы" }, { key: "educationType", label: "Образование" },
+  { key: "experienceMonths", label: "Опыт работы" }, { key: "educationType", label: "Тип образования" },
+  { key: "educationLevel", label: "Уровень образования" }, { key: "habits", label: "Привычки" },
   { key: "temperament", label: "Темперамент" }, { key: "bodyAndHeight", label: "Внешность" },
   { key: "health", label: "Здоровье" }, { key: "hobbies", label: "Хобби" }, { key: "phobias", label: "Фобии" },
   { key: "inventory", label: "Инвентарь" }, { key: "facts", label: "Интересные факты" },
@@ -265,9 +271,11 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       return found ? [{ id: found.id, name: found.name, alive: true }] : [];
     });
     const next: Room = {
-      ...room, players: orderedPlayers, status: "playing", revealLimit: 3,
+      ...room, players: orderedPlayers, status: "playing", phase: "briefing", revealLimit: 3,
+      catastrophe: CATASTROPHES[Math.floor(Math.random() * CATASTROPHES.length)],
+      shelter: generateShelter(),
       revealedCards: {}, revealedValues: {}, votes: {}, runoff: null, voteIndex: 0,
-      log: [...room.log, "Партия началась. Каждый игрок получает личную карту и может открыть до трёх характеристик."],
+      log: [...room.log, "Партия началась. Игрокам предстоит изучить катастрофу, условия убежища и свои личные карты."],
     };
     const publicState = {
       ...next,
@@ -353,7 +361,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       setRoom({ ...room, players, status: "finished", votes: {}, runoff: null, log: [...log, "Партия завершена. Состав убежища определён."] });
     } else {
       const add = nextReveal(room.voteIndex);
-      setRoom({ ...room, players, votes: {}, runoff: null, voteIndex: room.voteIndex + 1, revealLimit: Math.min(CATEGORIES.length, room.revealLimit + add), log: [...log, `Каждый игрок может открыть ещё ${add} ${add === 1 ? "характеристику" : "характеристики"} на следующем этапе.`] });
+      setRoom({ ...room, players, phase: "discussion", votes: {}, runoff: null, voteIndex: room.voteIndex + 1, revealLimit: Math.min(CATEGORIES.length, room.revealLimit + add), log: [...log, `Каждый игрок может открыть ещё ${add} ${add === 1 ? "характеристику" : "характеристики"} на следующем этапе.`] });
     }
     setVoteProgress({ alive: Math.max(0, remaining), voted: 0, myVoteCast: false });
     setNotice("");
