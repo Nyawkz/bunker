@@ -109,7 +109,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   }
   function revealCard(playerId: string, categoryKey: string) {
     if (!room || room.status !== "playing") return;
-    if (playerId !== localPlayerId && !isHost) return;
+    if (playerId !== localPlayerId) return;
     const player = room.players.find(p => p.id === playerId);
     if (!player || !player.alive) return;
     const current = room.revealedCards[playerId] ?? [];
@@ -215,7 +215,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
         </section>}
         <section className="game-panel">
           <div className="game-panel-head"><div><span className="small-label">ОБЩАЯ ТАБЛИЦА</span><h2>Карты игроков</h2></div><span className="game-muted">Каждый выбирает характеристики сам · ведущий может имитировать раскрытие в прототипе</span></div>
-          <div className="game-table-wrap"><table className="game-table"><thead><tr><th>Характеристика</th>{room.players.map(p=><th key={p.id} className={!p.alive?"is-out":""}>{p.name}{!p.alive&&<small>ИЗГНАН</small>}</th>)}</tr></thead><tbody>{CATEGORIES.map(cat=><tr key={cat.key}><th>{cat.label}</th>{room.players.map(p=>{const revealed=!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key));const value=p.character?asText(p.character[cat.key],cat.key):"—";const canReveal=room.status==="playing"&&p.alive&&!revealed&&(p.id===localPlayerId||isHost);return <td key={p.id} className={!p.alive?"is-out":revealed?"is-open":"is-closed"}>{revealed?value:canReveal?<button className="reveal-cell-button" onClick={()=>revealCard(p.id,String(cat.key))}>+ Раскрыть</button>:"Скрыто"}</td>})}</tr>)}</tbody></table></div>
+          <div className="game-table-wrap"><table className="game-table"><thead><tr><th>Характеристика</th>{room.players.map(p=><th key={p.id} className={!p.alive?"is-out":""}>{p.name}{!p.alive&&<small>ИЗГНАН</small>}</th>)}</tr></thead><tbody>{CATEGORIES.map(cat=><tr key={cat.key}><th>{cat.label}</th>{room.players.map(p=>{const revealed=!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key));const value=p.character?asText(p.character[cat.key],cat.key):"—";const canReveal=room.status==="playing"&&p.alive&&!revealed&&p.id===localPlayerId;return <td key={p.id} className={!p.alive?"is-out":revealed?"is-open":"is-closed"}>{revealed?value:canReveal?<button className="reveal-cell-button" onClick={()=>revealCard(p.id,String(cat.key))}>+ Раскрыть</button>:"Скрыто"}</td>})}</tr>)}</tbody></table></div>
           {room.status==="finished"&&<div className="winner-note"><span className="small-label">СОСТАВ УБЕЖИЩА</span><h3>{alive.map(p=>p.name).join(", ")}</h3><p>Партия завершена. Все карты изгнанных игроков открыты.</p></div>}
         </section>
         <section className="game-panel"><div className="game-panel-head"><div><span className="small-label">ЖУРНАЛ</span><h2>Ход партии</h2></div></div><div className="game-log">{room.log.slice().reverse().map((line,i)=><p key={i}>{line}</p>)}</div></section>
