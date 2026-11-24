@@ -47,7 +47,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   const [activeVoterId, setActiveVoterId] = useState("");
   const [loading, setLoading] = useState(true);
   const isHost = !!room && room.hostId === localPlayerId;
-  const shareUrl = typeof window !== "undefined" && room ? `${window.location.origin}/code/${room.code}` : "";
+  const shareUrl = room ? `https://shelter-sonara.vercel.app/code/${room.code}` : "";
 
   useEffect(() => {
     setLoading(false);
@@ -100,7 +100,8 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   }
   function startGame() {
     if (!room || !isHost || room.players.length < 2) { setNotice("Для начала нужно минимум два игрока."); return; }
-    const order = room.settings.turnOrder.length ? room.settings.turnOrder : room.players.map(p => p.id);
+    const manualOrder = room.settings.turnOrder.filter(id => room.players.some(p => p.id === id));
+    const order = manualOrder.length ? [...manualOrder, ...room.players.filter(p => !manualOrder.includes(p.id)).map(p => p.id)] : shuffle(room.players.map(p => p.id));
     const players = room.players.map(p => ({ ...p, character: generateCharacter(room.settings.packs), alive: true }));
     setRoom({ ...room, players: order.map(id => players.find(p => p.id === id)).filter((p): p is Player => Boolean(p)), status: room.players.length <= survivorsTarget(room.players.length) ? "finished" : "playing", revealedCount: 3, votes: {}, runoff: null, voteIndex: 0, log: [...room.log, room.players.length <= survivorsTarget(room.players.length) ? "Игроков уже не больше целевого состава. Партия завершена без изгнаний." : "Партия началась. Открыты первые три характеристики."] });
   }
