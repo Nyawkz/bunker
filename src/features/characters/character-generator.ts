@@ -51,4 +51,6 @@ export function generateCharacter(packIds: readonly CharacterPackId[] = ["basic"
   return normalizeWorkHistory(character);
 }
 
-export function generateCharacters(count: number, packIds: readonly CharacterPackId[] = ["basic"]): CharacterCard[] {\n  return Array.from({ length: Math.max(0, Math.min(20, Math.floor(count))) }, () => generateCharacter(packIds));\n}
+export function generateCharacters(count: number, packIds: readonly CharacterPackId[] = ["basic"]): CharacterCard[] {
+  return Array.from({ length: Math.max(0, Math.min(20, Math.floor(count))) }, () => generateCharacter(packIds));
+}
