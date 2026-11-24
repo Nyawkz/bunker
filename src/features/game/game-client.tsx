@@ -5,9 +5,10 @@ import Link from "next/link";
 import { generateCharacter } from "@/features/characters/character-generator";
 import type { CharacterCard } from "@/features/characters/character-schema";
 import { CHARACTER_PACKS, type CharacterPackId } from "../../../Texts";
+import { ensureAnonymousSession } from "@/lib/supabase/client";
 
 type Player = { id: string; name: string; character?: CharacterCard; alive: boolean };
-type GameSettings = { packs: CharacterPackId[]; turnOrder: string[]; maxPlayers: number };
+type GameSettings = { packs: CharacterPackId[]; turnOrder: string[]; maxPlayers: number; roomPassword?: string };
 type Room = {
   code: string; hostId: string; hostName: string; players: Player[]; settings: GameSettings;
   status: "lobby" | "playing" | "finished"; revealLimit: number; revealedCards: Record<string, string[]>; voteIndex: number;
@@ -39,6 +40,8 @@ const nextReveal = (voteIndex: number) => voteIndex === 0 ? 2 : 1;
 export default function GameClient({ mode, code: routeCode = "" }: { mode: "create" | "join"; code?: string }) {
   const [room, setRoom] = useState<Room | null>(null);
   const [playerName, setPlayerName] = useState("");
+  const [joinPassword, setJoinPassword] = useState("");
+  const [roomPasswordDraft, setRoomPasswordDraft] = useState("");
   const [hostName, setHostName] = useState("");
   const [roomCode, setRoomCode] = useState(routeCode.toUpperCase());
   const [notice, setNotice] = useState("");
