@@ -10,9 +10,9 @@ const makeCards = (names: string[], effects: string[]): SpecialCard[] =>
   })));
 
 export const CHARACTER_PACKS = {
-  basic: { id: "basic", name: "Базовый", description: "Классический набор для обычной партии." },
-  prikaldess: { id: "prikaldess", name: "Прикалдес", description: "Абсурд, нелепые профессии и максимально странные обстоятельства." },
-  adult: { id: "adult", name: "18+", description: "Взрослый юмор, отношения, вредные привычки и темы не для детской компании." },
+  basic: { id: "basic", name: "Базовый", description: "Классический набор для обычной партии — 50+ вариантов в каждой текстовой категории." },
+  prikaldess: { id: "prikaldess", name: "Прикалдес", description: "Абсурд, нелепые профессии и максимально странные обстоятельства — 50+ вариантов на категорию." },
+  adult: { id: "adult", name: "18+", description: "Взрослый юмор, отношения, вредные привычки и пикантные ситуации — 50+ вариантов на категорию." },
 } as const;
 
 export type CharacterPackId = keyof typeof CHARACTER_PACKS;
@@ -106,25 +106,6 @@ const adult = {
     ["раскрой один секрет", "поменяйся ролью", "отмени одно решение", "потребуй честного ответа", "перенеси обсуждение на следующий раунд"],
   ),
 };
-
-export function getCharacterTexts(packIds: readonly CharacterPackId[]) {
-  const selected = packIds.length ? packIds : ["basic"];
-  const sources = selected.map((id) => id === "prikaldess" ? prikaldess : id === "adult" ? adult : null).filter(Boolean) as Array<typeof prikaldess>;
-  const base = selected.includes("basic");
-  const merge = <T,>(key: keyof typeof prikaldess): T => {
-    const lists = sources.map((source) => source[key]);
-    if (key === "habits") {
-      const habits = lists as Array<typeof prikaldess.habits>;
-      return {
-        positive: habits.flatMap((item) => item.positive),
-        negative: habits.flatMap((item) => item.negative),
-      } as T;
-    }
-    if (key === "specialCards") return lists.flat() as T;
-    return lists.flat() as T;
-  };
-  return { base, selected, merge };
-}
 
 export const PRIKALDESS_TEXTS = prikaldess;
 export const ADULT_TEXTS = adult;
