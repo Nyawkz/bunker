@@ -6,6 +6,7 @@ import { generateCharacter } from "@/features/characters/character-generator";
 import type { CharacterCard } from "@/features/characters/character-schema";
 import { CHARACTER_PACKS, type CharacterPackId } from "../../../Texts";
 import { ensureAnonymousSession } from "@/lib/supabase/client";
+import { createOnlineRoom, joinOnlineRoom, loadOnlineRoom, saveOnlineLobby, subscribeOnlineRoom } from "@/features/game/supabase-room";
 
 type Player = { id: string; name: string; character?: CharacterCard; alive: boolean };
 type GameSettings = { packs: CharacterPackId[]; turnOrder: string[]; maxPlayers: number; roomPassword?: string };
@@ -63,13 +64,37 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     localStorage.setItem(STORAGE + room.code, JSON.stringify(room));
   }, [room]);
 
+  useEffect(() => {
+    if (!room || room.status !== "lobby" || room.hostId !== localPlayerId) return;
+    const publicState = { ...room, players: room.players.map(({ character: _character, ...player }) => player) };
+    void saveOnlineLobby(room.code, room.settings as unknown as Record<string, unknown>, publicState as unknown as Record<string, unknown>)
+      .catch(error => setNotice(error instanceof Error ? error.message : "Не удалось синхронизировать комнату."));
+  }, [room, localPlayerId]);
+
+  useEffect(() => {
+    if (!room) return;
+    return subscribeOnlineRoom(room.code, () => {
+      void loadOnlineRoom(room.code).then(({ room: row, players }) => {
+        setRoom(current => {
+          if (!current || current.code !== row.code) return current;
+          const state = row.state as unknown as Room;
+          return {
+            ...state, code: row.code, hostId: row.host_user_id, hostName: row.host_name, status: row.status,
+            settings: { ...state.settings, ...(row.settings as GameSettings) },
+            players: players.map(p => ({ id: p.user_id, name: p.display_name, alive: p.is_alive })),
+          };
+        });
+      }).catch(error => setNotice(error instanceof Error ? error.message : "Потеряно соединение с комнатой."));
+    });
+  }, [room?.code]);
+
   const alive = room?.players.filter(p => p.alive) ?? [];
   
 
-  function createRoom() {
+  async function createRoom() {
     const name = hostName.trim();
     if (!name) { setNotice("Введи имя ведущего."); return; }
-    const id = randomId(), code = makeCode();
+    const code = makeCode();\n    let id = "";
     const packs = Object.keys(CHARACTER_PACKS) as CharacterPackId[];
     const next: Room = {
       code, hostId: id, hostName: name,
@@ -81,21 +106,26 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     void packs;
   }
 
-  function joinRoom() {
+  async function joinRoom() {
     const code = roomCode.trim().toUpperCase(), name = playerName.trim();
     if (!code || !name) { setNotice("Введи код комнаты и своё имя."); return; }
-    const raw = localStorage.getItem(STORAGE + code);
-    if (!raw) { setNotice("Комната не найдена в этом браузере. Сейчас комнаты доступны только в локальном прототипе."); return; }
     try {
-      const found = JSON.parse(raw) as Room;
-      if (found.status !== "lobby") { setNotice("Эта партия уже началась."); return; }
-      if (found.players.length >= found.settings.maxPlayers) { setNotice("Комната заполнена."); return; }
-      if (found.players.some(p => p.name.toLowerCase() === name.toLowerCase())) { setNotice("Это имя уже занято."); return; }
-      const id = randomId();
-      found.players.push({ id, name, alive: true });
-      found.log.push(`${name} присоединился к комнате.`);
-      setLocalPlayerId(id); sessionStorage.setItem("shelter-sonara-player-id", id); sessionStorage.setItem("shelter-sonara-active-code", code); setRoom(found); setNotice("");
-    } catch { setNotice("Не удалось прочитать данные комнаты."); }
+      const { userId } = await joinOnlineRoom({ code, name, password: joinPassword });
+      const { room: row, players } = await loadOnlineRoom(code);
+      const state = row.state as unknown as Room;
+      const restored: Room = {
+        ...state, code: row.code, hostId: row.host_user_id, hostName: row.host_name, status: row.status,
+        settings: { ...state.settings, ...(row.settings as GameSettings) },
+        players: players.map(p => ({ id: p.user_id, name: p.display_name, alive: p.is_alive })),
+      };
+      setLocalPlayerId(userId);
+      sessionStorage.setItem("shelter-sonara-player-id", userId);
+      sessionStorage.setItem("shelter-sonara-active-code", code);
+      setRoom(restored);
+      setNotice("");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Не удалось подключиться к комнате.");
+    }
   }
 
   function updateSettings(patch: Partial<GameSettings>) {
