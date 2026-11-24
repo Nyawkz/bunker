@@ -165,3 +165,9 @@ end;
 $function$;
 
 grant execute on function public.create_game_room(text, text, jsonb, jsonb) to authenticated;
+
+
+-- Mutations are performed through validated SECURITY DEFINER RPCs only.
+drop policy if exists "authenticated users can create own rooms" on public.game_rooms;
+revoke insert, update on public.game_rooms from authenticated;
+revoke insert, update on public.game_room_private_cards from authenticated;
