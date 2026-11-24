@@ -238,7 +238,7 @@ function generateFoodMonths(stayMonths: number): number {
   const roll = Math.random();
   if (roll < 0.68) return Math.max(0, stayMonths - randomInt(2, 3));
   if (roll < 0.86) return randomInt(0, Math.max(0, stayMonths - 1));
-  return stayMonths + randomInt(1, Math.max(2, Math.ceil(stayMonths * 0.35)));
+  let surplus = 0;\n  while (Math.random() < 0.5) surplus += randomInt(1, 12);\n  return stayMonths + Math.max(1, surplus);
 }
 
 function generateArea(): number {
@@ -253,13 +253,13 @@ export function generateShelter(): ShelterGeneration {
   const roomPool = [...EXTRA_ROOMS];
   const extraRooms = Array.from({ length: roomCount }, () => {
     const index = randomInt(0, roomPool.length - 1);
-    return roomPool.splice(index, 1)[0];
+    return roomPool.splice(index, 1)[0]!;
   });
   const factorPool = [...SHELTER_FACTORS];
   const factorCount = randomInt(3, 6);
   const factors = Array.from({ length: factorCount }, () => {
     const index = randomInt(0, factorPool.length - 1);
-    return factorPool.splice(index, 1)[0];
+    return factorPool.splice(index, 1)[0]!;
   });
 
   return {
