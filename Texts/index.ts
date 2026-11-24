@@ -33,3 +33,41 @@ export const CHARACTER_TEXTS = {
 } as const;
 
 export type CharacterTextCategory = keyof typeof CHARACTER_TEXTS;
+
+import { CHARACTER_PACKS, PRIKALDESS_TEXTS, ADULT_TEXTS, type CharacterPackId } from "./packs";
+
+export { CHARACTER_PACKS };
+export type { CharacterPackId };
+
+export function getCharacterTexts(packIds: readonly CharacterPackId[]) {
+  const selected = packIds.length ? packIds : ["basic" as const];
+  const sources = selected.flatMap((id) => id === "prikaldess" ? [PRIKALDESS_TEXTS] : id === "adult" ? [ADULT_TEXTS] : []);
+  const base = selected.includes("basic");
+  const list = <K extends Exclude<keyof typeof PRIKALDESS_TEXTS, "habits" | "specialCards">>(key: K) =>
+    [...(base ? CHARACTER_TEXTS[key as keyof typeof CHARACTER_TEXTS] as readonly string[] : []), ...sources.flatMap((source) => source[key])];
+  const habits = {
+    positive: [...(base ? CHARACTER_TEXTS.habits.positive : []), ...sources.flatMap((source) => source.habits.positive)],
+    negative: [...(base ? CHARACTER_TEXTS.habits.negative : []), ...sources.flatMap((source) => source.habits.negative)],
+  };
+  const specialCards = [
+    ...(base ? CHARACTER_TEXTS.specialCards : []),
+    ...sources.flatMap((source) => source.specialCards),
+  ];
+  return {
+    professions: list("professions"),
+    sex: CHARACTER_TEXTS.sex,
+    temperament: list("temperament"),
+    body: list("body"),
+    habits,
+    health: list("health"),
+    hobbies: list("hobbies"),
+    phobias: list("phobias"),
+    inventory: list("inventory"),
+    facts: list("facts"),
+    motives: list("motives"),
+    maritalStatus: list("maritalStatus"),
+    educationTypes: CHARACTER_TEXTS.educationTypes,
+    educationLevels: CHARACTER_TEXTS.educationLevels,
+    specialCards,
+  };
+}
