@@ -73,7 +73,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   const [notice, setNotice] = useState("");
   const [localPlayerId, setLocalPlayerId] = useState("");
   const [selectedVote, setSelectedVote] = useState("");
-  const [voteProgress, setVoteProgress] = useState({ alive: 0, voted: 0 });
+  const [voteProgress, setVoteProgress] = useState({ alive: 0, voted: 0, myVoteCast: false });
   const characterInitRef = useRef("");
   const [loading, setLoading] = useState(true);
   const [qrOpen, setQrOpen] = useState(false);
@@ -320,7 +320,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     try {
       const result = await getOnlineGameVoteTally(room.code, room.voteIndex);
       tally = result.votes;
-      setVoteProgress({ alive: result.total, voted: result.total });
+      setVoteProgress({ alive: result.total, voted: result.total, myVoteCast: voteProgress.myVoteCast });
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Не удалось получить результаты голосования.");
       return;
@@ -331,7 +331,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     const leaders = entries.filter(([, n]) => n === max).map(([id]) => id);
     if (leaders.length > 1 && (!room.runoff || leaders.some(id => !room.runoff!.includes(id)))) {
       setRoom({ ...room, runoff: leaders, votes: {}, log: [...room.log, "Ничья. Назначено повторное голосование между лидерами."] });
-      setVoteProgress({ alive: alive.length, voted: 0 });
+      setVoteProgress({ alive: alive.length, voted: 0, myVoteCast: false });
       setNotice("Ничья: проведите повторное голосование между игроками с равным числом голосов.");
       return;
     }
@@ -355,7 +355,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       const add = nextReveal(room.voteIndex);
       setRoom({ ...room, players, votes: {}, runoff: null, voteIndex: room.voteIndex + 1, revealLimit: Math.min(CATEGORIES.length, room.revealLimit + add), log: [...log, `Каждый игрок может открыть ещё ${add} ${add === 1 ? "характеристику" : "характеристики"} на следующем этапе.`] });
     }
-    setVoteProgress({ alive: Math.max(0, remaining), voted: 0 });
+    setVoteProgress({ alive: Math.max(0, remaining), voted: 0, myVoteCast: false });
     setNotice("");
   }
 
@@ -363,7 +363,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   if (!room) return (
     <main className="game-shell">
       <header className="game-header"><Link href="/" className="brand"><span className="brand-mark">S</span><span>SHELTER <b>SONARA</b></span></Link><Link href="/" className="game-back">На главную</Link></header>
-      <section className="game-hero"><span className="small-label">МУЛЬТИПЛЕЕР / ЛОКАЛЬНЫЙ ПРОТОТИП</span><h1>{mode === "create" ? <>Создание<br/><em>комнаты</em></> : <>Вход в<br/><em>убежище</em></>}</h1><p>Соберите игроков, настройте правила и начните партию. Сетевую синхронизацию подключим отдельным этапом.</p></section>
+      <section className="game-hero"><span className="small-label">МУЛЬТИПЛЕЕР / ОНЛАЙН</span><h1>{mode === "create" ? <>Создание<br/><em>комнаты</em></> : <>Вход в<br/><em>убежище</em></>}</h1><p>Соберите игроков в одной комнате, настройте правила и начните общую онлайн-партию.</p></section>
       <section className="game-panel game-entry">
         {mode === "create" ? <><label>Имя ведущего<input value={hostName} onChange={e => setHostName(e.target.value)} placeholder="Например, Алексей" maxLength={24}/></label><button className="primary" onClick={createRoom}>Создать комнату</button></> :
         <><label>Код комнаты<input value={roomCode} onChange={e => setRoomCode(e.target.value.toUpperCase())} placeholder="A1B2C3" maxLength={6}/></label><label>Твоё имя<input value={playerName} onChange={e => setPlayerName(e.target.value)} placeholder="Как тебя называть?" maxLength={24}/></label><label>Пароль комнаты (если установлен)<input value={joinPassword} onChange={e => setJoinPassword(e.target.value.replace(/\D/g, "").slice(0,4))} placeholder="4 цифры" inputMode="numeric" maxLength={4}/></label><button className="primary" onClick={joinRoom}>Войти в комнату</button></>}
@@ -400,8 +400,8 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
         {room.status === "playing" && <section className="game-panel">
           <div className="game-panel-head"><div><span className="small-label">ЭТАП {room.voteIndex+1}</span><h2>{room.runoff ? "Повторное голосование" : "Обсуждение и голосование"}</h2></div><span className="room-code-large">{voteProgress.voted}/{voteProgress.alive || alive.length}</span></div>
           <p className="game-muted">{room.runoff ? "Голосовать можно только между игроками с равным числом голосов." : "Время и порядок голосования не ограничены. Каждый выживший выбирает одного кандидата, включая самого себя."} Голоса анонимны до подведения итогов.</p>
-          <div className="vote-grid">{alive.filter(p=>(!room.runoff || room.runoff.includes(p.id))).map(p=><button className={selectedVote===p.id?"vote-choice selected":"vote-choice"} key={p.id} onClick={()=>setSelectedVote(p.id)}><b>{p.name}</b><span>{room.votes[p.id] ? "Голос получен" : "Кандидат"}</span></button>)}</div>
-          <button className="primary" onClick={castVote} disabled={!selectedVote}>Подтвердить голос</button>
+          <div className="vote-grid">{alive.filter(p=>(!room.runoff || room.runoff.includes(p.id))).map(p=><button className={selectedVote===p.id?"vote-choice selected":"vote-choice"} key={p.id} disabled={voteProgress.myVoteCast} onClick={()=>setSelectedVote(p.id)}><b>{p.name}</b><span>Кандидат</span></button>)}</div>
+          <button className="primary" onClick={castVote} disabled={!selectedVote || voteProgress.myVoteCast}>{voteProgress.myVoteCast ? "Голос принят" : "Подтвердить голос"}</button>
           {isHost && <div className="host-actions"><button className="primary" onClick={resolveVote}>Подвести итоги голосования</button></div>}
           {notice && <p className="game-notice">{notice}</p>}
         </section>}
