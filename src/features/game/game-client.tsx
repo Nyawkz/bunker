@@ -94,16 +94,32 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   async function createRoom() {
     const name = hostName.trim();
     if (!name) { setNotice("Введи имя ведущего."); return; }
-    const code = makeCode();\n    let id = "";
-    const packs = Object.keys(CHARACTER_PACKS) as CharacterPackId[];
-    const next: Room = {
-      code, hostId: id, hostName: name,
-      players: [{ id, name, alive: true }],
-      settings: { packs: ["basic"], turnOrder: [], maxPlayers: 20 },
-      status: "lobby", revealLimit: 3, revealedCards: {}, voteIndex: 0, votes: {}, runoff: null, log: ["Комната создана. Ожидание игроков."],
-    };
-    setLocalPlayerId(id); sessionStorage.setItem("shelter-sonara-player-id", id); sessionStorage.setItem("shelter-sonara-active-code", code); setRoom(next); setRoomPasswordDraft(""); setNotice(""); setRoomCode(code);
-    void packs;
+    const code = makeCode();
+    try {
+      const { user } = await ensureAnonymousSession();
+      const id = user.id;
+      const next: Room = {
+        code, hostId: id, hostName: name,
+        players: [{ id, name, alive: true }],
+        settings: { packs: ["basic"], turnOrder: [], maxPlayers: 20 },
+        status: "lobby", revealLimit: 3, revealedCards: {}, voteIndex: 0, votes: {}, runoff: null,
+        log: ["Комната создана. Ожидание игроков."],
+      };
+      await createOnlineRoom({
+        code, name,
+        settings: next.settings as unknown as Record<string, unknown>,
+        state: next as unknown as Record<string, unknown>,
+      });
+      setLocalPlayerId(id);
+      sessionStorage.setItem("shelter-sonara-player-id", id);
+      sessionStorage.setItem("shelter-sonara-active-code", code);
+      setRoom(next);
+      setRoomPasswordDraft("");
+      setNotice("");
+      setRoomCode(code);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Не удалось создать комнату в Supabase.");
+    }
   }
 
   async function joinRoom() {
