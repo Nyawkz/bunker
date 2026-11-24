@@ -141,14 +141,24 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
           };
           return JSON.stringify(current) === JSON.stringify(next) ? current : next;
         });
-        if (room.status === "playing") {
-          void getOnlineGameVoteProgress(room.code, room.voteIndex).then(setVoteProgress).catch(() => undefined);
+        if (row.status === "playing") {
+          const round = Number((row.state as Record<string, unknown>).voteIndex ?? 0);
+          void getOnlineGameVoteProgress(room.code, round).then(setVoteProgress).catch(() => undefined);
         }
       }).catch(error => setNotice(error instanceof Error ? error.message : "Потеряно соединение с комнатой."));
     });
   }, [room?.code, localPlayerId]);
 
   const alive = room?.players.filter(p => p.alive) ?? [];
+
+  useEffect(() => {
+    if (!room || room.status !== "playing") return;
+    let cancelled = false;
+    void getOnlineGameVoteProgress(room.code, room.voteIndex)
+      .then(progress => { if (!cancelled) setVoteProgress(progress); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [room?.code, room?.status, room?.voteIndex]);
 
   useEffect(() => {
     if (!room || room.status !== "playing" || !localPlayerId) return;
@@ -242,8 +252,19 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       revealedCards: {}, revealedValues: {}, votes: {}, runoff: null, voteIndex: 0,
       log: [...room.log, "Партия началась. Каждый игрок получает личную карту и может открыть до трёх характеристик."],
     };
-    setRoom(next);
-    setNotice("");
+    const publicState = {
+      ...next,
+      votes: {},
+      revealedValues: undefined,
+      players: next.players.map(({ character: _character, ...player }) => player),
+    };
+    try {
+      await saveOnlineLobby(room.code, room.settings as unknown as Record<string, unknown>, publicState as unknown as Record<string, unknown>);
+      setRoom(next);
+      setNotice("");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Не удалось запустить онлайн-партию.");
+    }
   }
   async function revealCard(playerId: string, categoryKey: string) {
     if (!room || room.status !== "playing" || playerId !== localPlayerId) return;
