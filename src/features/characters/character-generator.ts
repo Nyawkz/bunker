@@ -27,7 +27,6 @@ export function generateCharacter(packIds: readonly CharacterPackId[] = ["basic"
   const profession = age <= 14 ? "Безработный" : pick(texts.professions);
   const maxExperience = getMaxExperienceMonths(age);
   const experienceMonths = maxExperience === 0 ? 0 : integer(0, maxExperience);
-  const habits = [pick([...texts.habits.positive, ...texts.habits.negative])];
   const specialCards = pickMany(texts.specialCards as SpecialCard[], 1);
   const character: CharacterCard = {
     profession,
@@ -38,12 +37,11 @@ export function generateCharacter(packIds: readonly CharacterPackId[] = ["basic"
     sex,
     temperament: pick(texts.temperament),
     bodyAndHeight: `${pick(texts.body)} · Рост ${integer(145, 205)} см`,
-    habits,
     health: pick(texts.health),
     hobbies: pickMany(texts.hobbies, 1),
     phobias: pickMany(texts.phobias, 1),
     inventory: pickMany(texts.inventory, 1),
-    facts: pickMany(texts.facts, 1),
+    facts: pickMany([...texts.facts, ...texts.habits.positive, ...texts.habits.negative], 2),
     motives: pickMany(texts.motives, 1),
     maritalStatus: pick(texts.maritalStatus),
     specialCards,
