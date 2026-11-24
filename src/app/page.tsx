@@ -48,6 +48,13 @@ export default function Home() {
   const [actionNotice, setActionNotice] = useState("");
   const [revealedFields, setRevealedFields] = useState<Set<string>>(() => new Set());
 
+  function educationForAge(age: number) {
+    if (age < 18) return { educationType: "Нет", educationLevel: "Без образования" };
+    if (age <= 21) return { educationType: pick(CHARACTER_TEXTS.educationTypes), educationLevel: `${Math.floor(Math.random() * (age - 17)) + 1} курс` };
+    if (Math.random() < 0.25) return { educationType: "Нет", educationLevel: "Без образования" };
+    return { educationType: pick(CHARACTER_TEXTS.educationTypes), educationLevel: pick(CHARACTER_TEXTS.educationLevels.filter((item) => item !== "Без образования")) };
+  }
+
   function toggleRevealed(field: string) {
     setRevealedFields((current) => {
       const next = new Set(current);
@@ -92,18 +99,27 @@ export default function Home() {
         updated.profession = updated.age <= 14 ? "Безработный" : pick(CHARACTER_TEXTS.professions);
         message = "Профессия изменена.";
         break;
-      case "education_type_random":
-        updated.educationType = pick(CHARACTER_TEXTS.educationTypes);
-        message = "Направление образования изменено.";
+      case "education_type_random": {
+        const education = educationForAge(updated.age);
+        updated.educationType = education.educationType;
+        updated.educationLevel = education.educationLevel;
+        message = "Образование изменено.";
         break;
-      case "education_level_random":
-        updated.educationLevel = pick(CHARACTER_TEXTS.educationLevels);
-        message = "Уровень образования изменён.";
+      }
+        break;
+      case "education_level_random": {
+        const education = educationForAge(updated.age);
+        updated.educationType = education.educationType;
+        updated.educationLevel = education.educationLevel;
+        message = updated.age <= 21 && updated.age >= 18 ? "Курс обучения изменён." : "Уровень образования изменён.";
+        break;
+      }
         break;
       case "age_random":
         updated.age = Math.floor(Math.random() * 65) + 18;
         updated.experienceMonths = 0;
-        message = "Возраст изменён, стаж пересчитан.";
+        Object.assign(updated, educationForAge(updated.age));
+        message = "Возраст изменён, образование и стаж пересчитаны."
         break;
       case "body_random":
         updated.bodyAndHeight = `${pick(CHARACTER_TEXTS.body)} · Рост ${Math.floor(Math.random() * 61) + 145} см`;
