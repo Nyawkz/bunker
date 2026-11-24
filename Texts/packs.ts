@@ -1,4 +1,4 @@
-import type { SpecialCard } from "@/features/characters/character-schema";
+interface SpecialCard { name: string; description: string; action?: string }
 
 const variants = (items: string[], endings: string[]) =>
   items.flatMap((item) => endings.map((ending) => `${item} ${ending}`));
