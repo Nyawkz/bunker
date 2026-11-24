@@ -10,12 +10,11 @@ const sections: { title: string; key: keyof CharacterCard }[] = [
   { title: "Возраст и пол", key: "age" },
   { title: "Темперамент", key: "temperament" },
   { title: "Внешность", key: "bodyAndHeight" },
-  { title: "Привычки", key: "habits" },
   { title: "Здоровье", key: "health" },
   { title: "Хобби", key: "hobbies" },
   { title: "Фобии", key: "phobias" },
   { title: "Инвентарь", key: "inventory" },
-  { title: "Факты", key: "facts" },
+  { title: "Интересные факты", key: "facts" },
   { title: "Мотивы", key: "motives" },
   { title: "Семейное положение", key: "maritalStatus" },
 ];
@@ -86,12 +85,11 @@ export default function Home() {
       `Возраст: ${character.age} · Пол: ${character.sex === "male" ? "Мужской" : character.sex === "female" ? "Женский" : "Другой"}`,
       `Темперамент: ${character.temperament}`,
       `Внешность: ${character.bodyAndHeight}`,
-      `Привычки: ${character.habits.join("; ")}`,
       `Здоровье: ${character.health}`,
       `Хобби: ${character.hobbies.join("; ")}`,
       `Фобии: ${character.phobias.join("; ")}`,
       `Инвентарь: ${character.inventory.join("; ")}`,
-      `Факты: ${character.facts.join("; ")}`,
+      `Интересные факты: ${character.facts.join("; ")}`,
       `Мотивы: ${character.motives.join("; ")}`,
       `Семейное положение: ${character.maritalStatus}`,
       `Спецкарты: ${character.specialCards.map((c) => `${c.name} — ${c.description}`).join("; ")}`,
@@ -139,12 +137,12 @@ export default function Home() {
         message = "Внешность изменена.";
         break;
       case "habit_positive_random":
-        updated.habits = [pick(activeTexts.habits.positive)];
-        message = "Привычка заменена на полезную.";
+        updated.facts = [...updated.facts, pick(activeTexts.habits.positive)];
+        message = "Интересный факт добавлен.";
         break;
       case "habit_negative_random":
-        updated.habits = [pick(activeTexts.habits.negative)];
-        message = "Привычка заменена на вредную.";
+        updated.facts = [...updated.facts, pick(activeTexts.habits.negative)];
+        message = "Интересный факт добавлен.";
         break;
       case "health_random":
         updated.health = pick(activeTexts.health);
