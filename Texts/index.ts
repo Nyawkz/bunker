@@ -10,6 +10,9 @@ import inventory from "./inventory.json";
 import facts from "./facts.json";
 import motives from "./motives.json";
 import maritalStatus from "./marital-status.json";
+import educationTypes from "./education-types.json";
+import educationLevels from "./education-levels.json";
+import specialCards from "./special-cards.json";
 
 export const CHARACTER_TEXTS = {
   professions,
