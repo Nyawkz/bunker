@@ -6,7 +6,7 @@ import { generateCharacter } from "@/features/characters/character-generator";
 import type { CharacterCard } from "@/features/characters/character-schema";
 import { CHARACTER_PACKS, type CharacterPackId } from "../../../Texts";
 import { CATASTROPHES, type Catastrophe } from "@/features/catastrophes/catastrophes";
-import { generateShelter, type ShelterGeneration, getFoodShortageMonths } from "../../../Texts/Shelter";
+import { generateShelter, generateRoomDiscoveryStory, type ShelterGeneration, type ExtraRoom, getFoodShortageMonths } from "../../../Texts/Shelter";
 import { ensureAnonymousSession } from "@/lib/supabase/client";
 import {
   createOnlineRoom, joinOnlineRoom, loadOnlineRoom, saveOnlineLobby, subscribeOnlineRoom,
@@ -23,7 +23,7 @@ type Room = {
   phase?: "briefing" | "discussion" | "voting";
   catastrophe?: Catastrophe;
   shelter?: ShelterGeneration;
-  revealedValues?: Record<string, Record<string, unknown>>;
+  revealedValues?: Record<string, Record<string, unknown>>;\n  discoveredRooms?: ExtraRoom[];\n  roomDiscoveryStories?: string[];
 };
 const STORAGE = "shelter-sonara-room:";
 const CATEGORIES: { key: keyof CharacterCard; label: string }[] = [
@@ -274,7 +274,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       ...room, players: orderedPlayers, status: "playing", phase: "briefing", revealLimit: 3,
       catastrophe: CATASTROPHES[Math.floor(Math.random() * CATASTROPHES.length)],
       shelter: generateShelter(),
-      revealedCards: {}, revealedValues: {}, votes: {}, runoff: null, voteIndex: 0,
+      revealedCards: {}, revealedValues: {}, discoveredRooms: [], roomDiscoveryStories: [], votes: {}, runoff: null,
       log: [...room.log, "Партия началась. Игрокам предстоит изучить катастрофу, условия убежища и свои личные карты."],
     };
     const publicState = {
@@ -370,12 +370,12 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
     const players = room.players.map(p => p.id === eliminatedId ? { ...p, alive: false } : p);
     const remaining = players.filter(p => p.alive).length;
     const target = survivorsTarget(room.players.length);
-    const log = [...room.log, `${eliminated.name} изгнан. Все его характеристики раскрыты.`];
+    const log = [...room.log, `${eliminated.name} изгнан. Все его характеристики раскрыты.`];\n    const nextRoom = room.shelter?.extraRooms.find(item => !(room.discoveredRooms ?? []).some(found => found.id === item.id));\n    const discoveryStory = nextRoom ? generateRoomDiscoveryStory(eliminated.name) : null;\n    const discoveredRooms = nextRoom ? [...(room.discoveredRooms ?? []), nextRoom] : (room.discoveredRooms ?? []);\n    const roomDiscoveryStories = discoveryStory ? [...(room.roomDiscoveryStories ?? []), discoveryStory] : (room.roomDiscoveryStories ?? []);\n    if (nextRoom && discoveryStory) log.push(`Открыто новое помещение: ${nextRoom.title}.`);
     if (remaining <= target) {
-      setRoom({ ...room, players, status: "finished", votes: {}, runoff: null, log: [...log, "Партия завершена. Состав убежища определён."] });
+      setRoom({ ...room, players, discoveredRooms, roomDiscoveryStories, status: "finished", votes: {}, runoff: null, log: [...log, "Партия завершена. Состав убежища определён."] });
     } else {
       const add = nextReveal(room.voteIndex);
-      setRoom({ ...room, players, phase: "discussion", votes: {}, runoff: null, voteIndex: room.voteIndex + 1, revealLimit: Math.min(CATEGORIES.length, room.revealLimit + add), log: [...log, `Каждый игрок может открыть ещё ${add} ${add === 1 ? "характеристику" : "характеристики"} на следующем этапе.`] });
+      setRoom({ ...room, players, discoveredRooms, roomDiscoveryStories, phase: "discussion", votes: {}, runoff: null, voteIndex: room.voteIndex + 1, revealLimit: Math.min(CATEGORIES.length, room.revealLimit + add), log: [...log, `Каждый игрок может открыть ещё ${add} ${add === 1 ? "характеристику" : "характеристики"} на следующем этапе.`] });
     }
     setVoteProgress({ alive: Math.max(0, remaining), voted: 0, myVoteCast: false });
     setNotice("");
@@ -427,7 +427,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
             {getFoodShortageMonths(room.shelter) > 0 && <p className="game-notice">Дефицит продовольствия: {getFoodShortageMonths(room.shelter)} мес.</p>}
             <div className="game-pack-grid">{room.shelter.facilities.map(item => <article className="game-check" key={item.id}><span><b>{item.title}</b><small>{item.description}</small><small>Состояние: {item.condition === "working" ? "работает" : item.condition === "damaged" ? "повреждено" : "отсутствует"}</small></span></article>)}</div>
           </div>
-          <div className="settings-block"><h3>Дополнительные помещения</h3><div className="game-pack-grid">{room.shelter.extraRooms.map(item => <article className="game-check" key={item.id}><span><b>{item.title}</b><small>{item.description}</small></span></article>)}</div></div>
+          <div className="settings-block"><div className="game-panel-head"><div><span className="small-label">СЕКРЕТНЫЕ СЕКЦИИ</span><h3>Дополнительные помещения</h3></div><span className="room-code-large">{(room.discoveredRooms ?? []).length}/{room.shelter.extraRooms.length}</span></div>{(room.discoveredRooms ?? []).length ? <div className="discovered-room-list">{(room.discoveredRooms ?? []).map((item,index)=><article className="discovered-room" key={item.id}><span className="room-discovery-index">СЕКЦИЯ {String(index+1).padStart(2,"0")}</span><b>{item.title}</b><p>{item.description}</p></article>)}</div> : <p className="game-muted">На плане есть скрытые секции. Они будут обнаруживаться по ходу партии.</p>}{(room.roomDiscoveryStories ?? []).length > 0 && <div className="room-discovery-feed">{(room.roomDiscoveryStories ?? []).slice().reverse().map((story,index)=><p key={`${index}-${story}`}>{story}</p>)}</div>}</div>
           <div className="settings-block"><h3>Особенности убежища</h3>{room.shelter.factors.map(item => <p key={item.id}>{item.impact === "positive" ? "Преимущество" : item.impact === "negative" ? "Проблема" : "Особенность"}: {item.text}</p>)}</div>
         </section>}
         {room.status === "playing" && !room.catastrophe && <section className="game-panel"><h2>Сценарий не найден</h2><p>Эта комната была создана до обновления сценария. Создай новую комнату, чтобы получить катастрофу и параметры убежища.</p></section>}
