@@ -1,4 +1,4 @@
-import { CHARACTER_TEXTS } from "../../../Texts";
+import { getCharacterTexts, type CharacterPackId } from "../../../Texts";
 import type { CharacterCard, CharacterSex, SpecialCard } from "./character-schema";
 import { getMaxExperienceMonths, normalizeWorkHistory } from "./character-schema";
 
@@ -10,23 +10,25 @@ const pickMany = <T,>(items: readonly T[], count: number): T[] => {
 };
 const integer = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
 
-export function generateCharacter(): CharacterCard {
+export function generateCharacter(packIds: readonly CharacterPackId[] = ["basic"]): CharacterCard {
+  const texts = getCharacterTexts(packIds);
+  const adultOnly = packIds.includes("adult");
   const ageRoll = Math.random();
-  const age = ageRoll < 0.70 ? integer(18, 40) : ageRoll < 0.82 ? integer(12, 17) : integer(41, 82);
-  const sexLabel = pick(CHARACTER_TEXTS.sex);
+  const age = adultOnly ? integer(18, 82) : ageRoll < 0.70 ? integer(18, 40) : ageRoll < 0.82 ? integer(12, 17) : integer(41, 82);
+  const sexLabel = pick(texts.sex);
   const sex: CharacterSex = sexLabel === "Мужчина" ? "male" : sexLabel === "Женщина" ? "female" : "other";
   const hasEducation = age >= 18 && (age <= 21 || Math.random() >= 0.25);
   const level = !hasEducation
     ? "Без образования"
     : age <= 21
       ? `${integer(1, age - 17)} курс`
-      : pick(CHARACTER_TEXTS.educationLevels.filter((item) => item !== "Без образования"));
-  const educationType = hasEducation ? pick(CHARACTER_TEXTS.educationTypes) : "Нет";
-  const profession = age <= 14 ? "Безработный" : pick(CHARACTER_TEXTS.professions);
+      : pick(texts.educationLevels.filter((item) => item !== "Без образования"));
+  const educationType = hasEducation ? pick(texts.educationTypes) : "Нет";
+  const profession = age <= 14 ? "Безработный" : pick(texts.professions);
   const maxExperience = getMaxExperienceMonths(age);
   const experienceMonths = maxExperience === 0 ? 0 : integer(0, maxExperience);
-  const habits = [pick([...CHARACTER_TEXTS.habits.positive, ...CHARACTER_TEXTS.habits.negative])];
-  const specialCards = pickMany(CHARACTER_TEXTS.specialCards as SpecialCard[], 1);
+  const habits = [pick([...texts.habits.positive, ...texts.habits.negative])];
+  const specialCards = pickMany(texts.specialCards as SpecialCard[], 1);
   const character: CharacterCard = {
     profession,
     educationType,
@@ -34,21 +36,19 @@ export function generateCharacter(): CharacterCard {
     experienceMonths,
     age,
     sex,
-    temperament: pick(CHARACTER_TEXTS.temperament),
-    bodyAndHeight: `${pick(CHARACTER_TEXTS.body)} · Рост ${integer(145, 205)} см`,
+    temperament: pick(texts.temperament),
+    bodyAndHeight: `${pick(texts.body)} · Рост ${integer(145, 205)} см`,
     habits,
-    health: pick(CHARACTER_TEXTS.health),
-    hobbies: pickMany(CHARACTER_TEXTS.hobbies, 1),
-    phobias: pickMany(CHARACTER_TEXTS.phobias, 1),
-    inventory: pickMany(CHARACTER_TEXTS.inventory, 1),
-    facts: pickMany(CHARACTER_TEXTS.facts, 1),
-    motives: pickMany(CHARACTER_TEXTS.motives, 1),
-    maritalStatus: pick(CHARACTER_TEXTS.maritalStatus),
+    health: pick(texts.health),
+    hobbies: pickMany(texts.hobbies, 1),
+    phobias: pickMany(texts.phobias, 1),
+    inventory: pickMany(texts.inventory, 1),
+    facts: pickMany(texts.facts, 1),
+    motives: pickMany(texts.motives, 1),
+    maritalStatus: pick(texts.maritalStatus),
     specialCards,
   };
   return normalizeWorkHistory(character);
 }
 
-export function generateCharacters(count: number): CharacterCard[] {
-  return Array.from({ length: Math.max(0, Math.min(20, Math.floor(count))) }, generateCharacter);
-}
+export function generateCharacters(count: number, packIds: readonly CharacterPackId[] = ["basic"]): CharacterCard[] {\n  return Array.from({ length: Math.max(0, Math.min(20, Math.floor(count))) }, () => generateCharacter(packIds));\n}
