@@ -45,8 +45,8 @@ export default function Home() {
   const cardText = useMemo(() => {
     const lines = [
       "ПЕРСОНАЖ — SHELTER SONARA",
-      `Профессия: ${character.profession}`,
-      `Опыт работы / образование: ${experienceLabel(character.experienceMonths)} · ${character.educationType}, ${character.educationLevel}`,
+      `Профессия: ${character.profession} · Опыт работы: ${experienceLabel(character.experienceMonths)}`,
+      `Образование: ${character.educationType}, ${character.educationLevel}`,
       `Возраст: ${character.age} · Пол: ${character.sex}`,
       `Темперамент: ${character.temperament}`,
       `Внешность: ${character.bodyAndHeight}`,
@@ -80,8 +80,8 @@ export default function Home() {
       </section>
       <section className="dossier">
         <div className="dossier-head"><div><div className="eyebrow muted">ЛИЧНОЕ ДЕЛО / № {String(character.age * 137 + character.experienceMonths).padStart(5, "0")}</div><h2>Карточка персонажа</h2></div><span className="stamp">CONFIDENTIAL</span></div>
-        <div className="identity"><div className="avatar">{character.sex === "male" ? "М" : "Ж"}</div><div className="identity-main"><span className="small-label">ПРОФЕССИЯ</span><h3>{character.profession}</h3><p>{character.sex === "male" ? "Мужчина" : character.sex === "female" ? "Женщина" : "Другой"} <span>·</span> {character.age} лет <span>·</span> {experienceLabel(character.experienceMonths)}</p></div><div className="identity-index"><span>ДОСЬЕ</span><strong>#{String(character.age * 137 + character.experienceMonths).padStart(5, "0")}</strong></div></div>
-        <div className="stats-grid"><article className="stat stat-work-education"><span className="small-label">Опыт работы · Образование</span><p>{experienceLabel(character.experienceMonths)} <span className="stat-separator">·</span> {character.educationType}, {character.educationLevel}</p></article>{sections.map((section, index) => <article className={`stat stat-${index}`} key={section.key}><span className="small-label">{section.title}</span><p>{section.key === "age" ? `${character.age} лет · ${character.sex}` : valueText(character[section.key])}</p></article>)}</div>
+        <div className="identity"><div className="avatar">{character.sex === "male" ? "М" : "Ж"}</div><div className="identity-main"><span className="small-label">ПРОФЕССИЯ · ОПЫТ РАБОТЫ</span><h3>{character.profession}<span className="experience-inline"> · {experienceLabel(character.experienceMonths)}</span></h3><p>{character.sex === "male" ? "Мужчина" : character.sex === "female" ? "Женщина" : "Другой"} <span>·</span> {character.age} лет</p></div><div className="identity-index"><span>ДОСЬЕ</span><strong>#{String(character.age * 137 + character.experienceMonths).padStart(5, "0")}</strong></div></div>
+        <div className="stats-grid"><article className="stat stat-education"><span className="small-label">Образование</span><p>{character.educationType}, {character.educationLevel}</p></article>{sections.map((section, index) => <article className={`stat stat-${index}`} key={section.key}><span className="small-label">{section.title}</span><p>{section.key === "age" ? `${character.age} лет · ${character.sex}` : valueText(character[section.key])}</p></article>)}</div>
         <div className="special-head"><div><span className="small-label">ОСОБЫЕ ВОЗМОЖНОСТИ</span><h3>Спецкарты</h3></div><button className="text-button" onClick={() => setShowSpecial(!showSpecial)}>{showSpecial ? "Скрыть" : "Показать"}</button></div>
         {showSpecial && <div className="special-list">{character.specialCards.map((card, index) => <article className="special-card" key={`${card.name}-${index}`}><span className="card-glyph">✳</span><div><h4>{card.name}</h4><p>{card.description}</p>{card.action && <code>{card.action}</code>}</div></article>)}</div>}
         <footer className="dossier-foot"><span>ИГРА «БУНКЕР» · ГЕНЕРАЦИЯ СЛУЧАЙНАЯ</span><span>SONARA SYSTEMS <b>●</b></span></footer>
