@@ -53,3 +53,61 @@
 .impact-neutral{border-left:2px solid #9b895d}.impact-neutral small{color:#c5ae76}
 @media(max-width:800px){.shelter-generator{padding:22px}.shelter-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.shelter-rooms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.shelter-generator{padding:18px 14px}.shelter-section-head{align-items:stretch;flex-direction:column}.shelter-section-head .primary{width:100%}.shelter-facilities,.shelter-rooms,.shelter-factors{grid-template-columns:1fr}.discovery-controls{flex-direction:column}.discovery-controls button{width:100%}.shelter-factor{grid-template-columns:23px 1fr}.shelter-factor small{grid-column:2}}
+
+/* Multiplayer room and game */
+.game-shell{max-width:1180px;margin:0 auto;padding:0 28px 40px}
+.game-header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18}
+.game-back,.room-code-label{font:10px "DM Mono",monospace;color:#a5a89d;text-decoration:none;letter-spacing:1px}
+.room-code-label b{color:var(--accent);font-size:15px;margin-left:8px}
+.game-hero{padding:64px 0 32px;max-width:680px}
+.game-hero h1,.game-room-title h1{font-size:clamp(44px,7vw,70px);letter-spacing:-3px;line-height:1;margin:15px 0}
+.game-hero h1 em{font-style:normal;color:var(--accent)}
+.game-hero p,.game-room-title p,.game-muted{color:#a7a99f;font-size:12px;line-height:1.8}
+.game-panel{padding:24px;margin:0 0 18px;border:1px solid #45473e;background:linear-gradient(145deg,#1d1f1a,#151713)}
+.game-entry{max-width:520px;display:flex;flex-direction:column;gap:17px}
+.game-entry label,.settings-block label{display:flex;flex-direction:column;gap:8px;color:#b9bbae;font-size:11px}
+.game-entry input{width:100%;padding:13px;background:#10120f;border:1px solid #41443b;color:var(--text);font:13px "DM Mono",monospace;outline:none}
+.game-entry input:focus{border-color:var(--accent)}
+.game-notice{font-size:11px;line-height:1.6;color:#e7b66e}
+.game-panel-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:20px}
+.game-panel-head h2{font-size:22px;letter-spacing:-.5px;margin:6px 0 0}
+.room-code-large{font:24px "DM Mono",monospace;color:var(--accent);letter-spacing:3px}
+.invite-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px;background:#11130f;border:1px solid var(--line)}
+.invite-row div{display:flex;flex-direction:column;gap:6px;min-width:0}.invite-row b{font-size:11px}.invite-row span{font:10px "DM Mono",monospace;color:#a3a798;overflow-wrap:anywhere}
+.invite-row button{white-space:nowrap;padding:10px 12px}
+.qr-placeholder{display:flex;align-items:center;gap:18px;padding:18px 0;color:#92968a;font-size:10px}
+.qr-placeholder img{width:144px;height:144px;padding:7px;background:white;image-rendering:auto}
+.player-list{display:flex;flex-direction:column;margin-top:18px}
+.player-row{display:flex;align-items:center;gap:12px;min-height:45px;padding:8px 10px;border-bottom:1px solid #ffffff12}
+.player-number{font:10px "DM Mono",monospace;color:var(--accent);width:24px}
+.player-row b{font-size:12px;flex:1}.player-row>span:last-of-type{font:8px "DM Mono",monospace;color:#898e81;letter-spacing:.7px}
+.player-row button{border:1px solid #44473e;background:#20221e;color:#c4c5bb;padding:5px 9px;font-size:11px}
+.player-row button:disabled{opacity:.3;cursor:default}
+.settings-block{padding:17px 0;border-top:1px solid var(--line)}
+.settings-block h3{font-size:14px;margin:0 0 6px}.settings-block>p{font-size:10px;line-height:1.6;color:#92968a;margin:0 0 13px}
+.game-pack-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.game-check{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px!important;padding:12px;background:#22241f;border:1px solid #393c34}
+.game-check input{accent-color:var(--accent);margin-top:3px}.game-check span{display:flex;flex-direction:column;gap:4px}.game-check b{font-size:11px}.game-check small{font-size:9px;line-height:1.5;color:#999d91}
+.game-room-title{padding:42px 0 20px}
+.game-status-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.game-status-bar>div{display:flex;flex-direction:column;gap:8px}.game-status-bar strong{font:25px "DM Mono",monospace;color:var(--accent)}
+.vote-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:17px 0}
+.vote-choice{display:flex;flex-direction:column;gap:7px;padding:14px;text-align:left;color:var(--text);background:#22241f;border:1px solid #3c3f36}
+.vote-choice b{font-size:12px}.vote-choice span{font:9px "DM Mono",monospace;color:#858a7d}
+.vote-choice.selected{border-color:var(--accent);background:#d5a45f14}
+.host-actions{display:flex;gap:10px;margin-top:14px}.host-actions button{flex:1}
+.game-table-wrap{width:100%;overflow:auto;border:1px solid var(--line)}
+.game-table{border-collapse:collapse;min-width:720px;width:100%;font-size:10px}
+.game-table th,.game-table td{padding:12px 13px;text-align:left;vertical-align:top;border-right:1px solid #ffffff12;border-bottom:1px solid #ffffff12;max-width:220px;line-height:1.6}
+.game-table thead th{position:sticky;top:0;background:#292b25;color:var(--accent);font-size:10px}
+.game-table thead th:first-child,.game-table tbody th{position:sticky;left:0;background:#20221e;z-index:1;min-width:145px;color:#c7c8be}
+.game-table thead th:first-child{z-index:2}
+.game-table thead th small{display:block;color:#d58a62;font:8px "DM Mono",monospace;margin-top:5px}
+.game-table td.is-closed{color:#70766a;font-style:italic;background:#171914}
+.game-table td.is-open{color:#e0e0d7}
+.game-table td.is-out,.game-table th.is-out{background:#2a211e;color:#b98572}
+.winner-note{padding:22px;margin-top:18px;border-left:2px solid var(--accent);background:#d5a45f0d}
+.winner-note h3{font-size:22px;margin:8px 0}.winner-note p{font-size:11px;color:#9da194}
+.game-log p{margin:0;padding:10px 0;border-bottom:1px solid #ffffff12;color:#aeb1a5;font-size:11px;line-height:1.6}
+.game-footer{padding:22px 0;color:#70766a;font:8px "DM Mono",monospace;letter-spacing:1px}
+@media(max-width:650px){.game-shell{padding:0 16px 30px}.game-panel{padding:18px 14px}.game-hero{padding:45px 0 25px}.game-header{height:66px}.game-pack-grid,.vote-grid{grid-template-columns:1fr}.game-status-bar{gap:8px}.game-status-bar strong{font-size:20px}.game-status-bar .small-label{font-size:8px}.invite-row{align-items:stretch;flex-direction:column}.qr-placeholder{align-items:flex-start;flex-direction:column}.host-actions{flex-direction:column}.game-panel-head{align-items:flex-start}.room-code-large{font-size:19px}}
