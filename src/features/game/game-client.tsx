@@ -112,6 +112,10 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   }
   function resolveVote() {
     if (!room || !isHost) return;
+    if (Object.keys(room.votes).length < alive.length) {
+      setNotice(`Ждём голоса: ${Object.keys(room.votes).length} из ${alive.length}. Временного лимита нет.`);
+      return;
+    }
     const tally: Record<string, number> = {};
     Object.values(room.votes).forEach(id => { tally[id] = (tally[id] ?? 0) + 1; });
     const entries = Object.entries(tally);
