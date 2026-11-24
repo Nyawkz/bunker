@@ -128,3 +128,11 @@
 .reveal-cell-button{padding:6px 9px;border:1px solid #80643d;background:#d5a45f12;color:#e4b875;font:10px Manrope,sans-serif;cursor:pointer}
 .reveal-cell-button:hover{background:#d5a45f25;border-color:var(--accent)}
 @media(max-width:650px){.qr-lightbox{padding:16px}.qr-lightbox-content>img{width:min(76vw,64vh)}.qr-lightbox-close{top:12px;right:12px}.test-voter-select select{max-width:none;width:100%}}
+
+
+/* Room access controls */
+.settings-block select{width:100%;max-width:260px;padding:11px 12px;background:#11130f;border:1px solid #45473e;color:#e6e6dc;font:12px Manrope,sans-serif;outline:none}
+.settings-block select:focus{border-color:var(--accent)}
+.settings-block input{width:100%;max-width:360px;padding:11px 12px;background:#11130f;border:1px solid #45473e;color:#e6e6dc;font:12px "DM Mono",monospace;outline:none}
+.settings-block input:focus{border-color:var(--accent)}
+@media(max-width:650px){.settings-block select,.settings-block input{max-width:none;width:100%}}
