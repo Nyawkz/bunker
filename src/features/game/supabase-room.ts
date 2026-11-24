@@ -161,5 +161,5 @@ export async function getOnlineGameVoteProgress(code: string, roundIndex: number
     p_round_index: roundIndex,
   });
   if (error) throw error;
-  return data as { alive: number; voted: number };
+  return data as { alive: number; voted: number; myVoteCast: boolean };
 }
