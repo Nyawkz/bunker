@@ -12,7 +12,7 @@ export function getSupabaseBrowserClient() {
 
   if (!url || !key) {
     throw new Error(
-      "Supabase не настроен: проверь NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_ANON_KEY (или NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) в Vercel."
+      "Supabase не настроен: переменные NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY должны быть заданы при сборке приложения."
     );
   }
 

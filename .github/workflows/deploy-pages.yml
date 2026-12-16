@@ -38,6 +38,8 @@ jobs:
         env:
           GITHUB_PAGES: "true"
           NEXT_PUBLIC_BASE_PATH: /bunker
+          NEXT_PUBLIC_SUPABASE_URL: https://fyvqcluatpjiqievksqr.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_WwJYO_a6q5ZeeKCYVZgF0Q_DIweE0w9
       - name: Verify static export
         run: |
           test -f out/index.html

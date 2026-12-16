@@ -27,7 +27,7 @@ type Room = {
   discoveredRooms?: ExtraRoom[];
   roomDiscoveryStories?: string[];
 };
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const PUBLIC_APP_URL = "https://nyawkz.github.io/bunker";
 const STORAGE = "shelter-sonara-room:";
 const CATEGORIES: { key: keyof CharacterCard; label: string }[] = [
   { key: "age", label: "Возраст" }, { key: "sex", label: "Пол" }, { key: "profession", label: "Профессия" },
@@ -84,14 +84,10 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   const [voteProgress, setVoteProgress] = useState({ alive: 0, voted: 0, myVoteCast: false });
   const characterInitRef = useRef("");
   const [loading, setLoading] = useState(true);
-  const [origin, setOrigin] = useState("");
   const [qrOpen, setQrOpen] = useState(false);
   const isHost = !!room && room.hostId === localPlayerId;
-  const shareUrl = room ? `${origin}${basePath}/join/?code=${encodeURIComponent(room.code)}` : "";
+  const shareUrl = room ? `${PUBLIC_APP_URL}/join/?code=${encodeURIComponent(room.code)}` : "";
 
-  useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -420,8 +416,8 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       {room.status === "lobby" && <>
         <section className="game-panel">
           <div className="game-panel-head"><div><span className="small-label">ПРИГЛАШЕНИЕ</span><h2>Подключение игроков</h2></div><span className="room-code-large">{room.code}</span></div>
-          <div className="invite-row"><div><b>Ссылка для входа</b><span>{shareUrl || `${basePath}/join/?code=${encodeURIComponent(room.code)}`}</span></div><button className="secondary" onClick={() => navigator.clipboard?.writeText(shareUrl)}>Копировать</button></div>
-          <div className="qr-placeholder"><button className="qr-open-button" onClick={() => setQrOpen(true)} aria-label="Открыть QR-код на весь экран"><img alt="QR-код комнаты" src={`https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(shareUrl || `${basePath}/join/?code=${encodeURIComponent(room.code)}`)}`}/></button><span>Нажми на QR-код, чтобы увеличить его на весь экран</span></div>
+          <div className="invite-row"><div><b>Ссылка для входа</b><span>{shareUrl}</span></div><button className="secondary" onClick={() => navigator.clipboard?.writeText(shareUrl)}>Копировать</button></div>
+          <div className="qr-placeholder"><button className="qr-open-button" onClick={() => setQrOpen(true)} aria-label="Открыть QR-код на весь экран"><img alt="QR-код комнаты" src={`https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(shareUrl)}`}/></button><span>Нажми на QR-код, чтобы увеличить его на весь экран</span></div>
           {qrOpen && <div className="qr-lightbox" role="dialog" aria-modal="true" aria-label="QR-код приглашения" onClick={() => setQrOpen(false)}><button className="qr-lightbox-close" onClick={() => setQrOpen(false)} aria-label="Закрыть">×</button><div className="qr-lightbox-content" onClick={e => e.stopPropagation()}><span className="small-label">ПРИСОЕДИНИТЬСЯ К КОМНАТЕ</span><img alt="QR-код комнаты" src={`https://api.qrserver.com/v1/create-qr-code/?size=900x900&data=${encodeURIComponent(shareUrl)}`}/><strong>{room.code}</strong><p>Отсканируй камерой телефона</p></div></div>}
           <div className="player-list">{room.players.map((p,i)=><div className="player-row" key={p.id}><span className="player-number">{String(i+1).padStart(2,"0")}</span><b>{p.name}</b><span>{p.id === room.hostId ? "ВЕДУЩИЙ" : "В КОМНАТЕ"}</span>{isHost && p.id !== room.hostId && <button onClick={()=>setRoom({...room,players:room.players.filter(x=>x.id!==p.id)})}>Убрать</button>}</div>)}</div>
         </section>
