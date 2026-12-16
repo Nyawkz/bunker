@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { CATASTROPHES } from "@/features/catastrophes/catastrophes";
 import { generateShelter, EXTRA_ROOMS, generateRoomDiscoveryStory, getFoodShortageMonths, type ShelterGeneration, type ExtraRoom } from "../../../Texts";
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export default function CatastrophesPage() {
   const [selectedId, setSelectedId] = useState(1);
   const [query, setQuery] = useState("");
@@ -59,8 +61,8 @@ export default function CatastrophesPage() {
   return (
     <main className="shell catastrophe-shell">
       <header className="topbar">
-        <a className="brand" href="/"><span className="brand-mark">S</span><span>SHELTER <b>SONARA</b></span></a>
-        <nav className="site-nav"><a href="/">Персонажи</a><a className="active" href="/catastrophes">Катастрофы</a></nav>
+        <a className="brand" href={`${basePath}/`}><span className="brand-mark">S</span><span>SHELTER <b>SONARA</b></span></a>
+        <nav className="site-nav"><a href="/">Персонажи</a><a className="active" href={`${basePath}/catastrophes/`}>Катастрофы</a></nav>
       </header>
       <section className="hero catastrophe-hero">
         <div className="eyebrow"><span className="pulse" /> АРХИВ ГЛОБАЛЬНЫХ УГРОЗ</div>

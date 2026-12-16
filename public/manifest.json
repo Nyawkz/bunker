@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "Shelter Sonara",
+  "short_name": "Sonara",
+  "description": "Генераторы и онлайн-игра «Бункер».",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#10110f",
+  "theme_color": "#10110f",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

@@ -6,6 +6,8 @@ import type { CharacterCard, SpecialCard } from "@/features/characters/character
 import { CHARACTER_PACKS, getCharacterTexts, type CharacterPackId } from "../../Texts";
 import { normalizeWorkHistory } from "@/features/characters/character-schema";
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 const sections: { title: string; key: keyof CharacterCard }[] = [
   { title: "Возраст и пол", key: "age" },
   { title: "Темперамент", key: "temperament" },
@@ -216,7 +218,7 @@ export default function Home() {
 
   return (
     <main className="shell">
-      <header className="topbar"><a className="brand" href="#"><span className="brand-mark">S</span><span>SHELTER <b>SONARA</b></span></a><nav className="site-nav"><a className="active" href="/">Персонажи</a><a href="/catastrophes">Катастрофы</a><a href="/play">Играть онлайн</a></nav></header>
+      <header className="topbar"><a className="brand" href="#"><span className="brand-mark">S</span><span>SHELTER <b>SONARA</b></span></a><nav className="site-nav"><a className="active" href={`${basePath}/`}>Персонажи</a><a href={`${basePath}/catastrophes/`}>Катастрофы</a><a href={`${basePath}/play/`}>Играть онлайн</a></nav></header>
       <section className="hero">
         <div className="eyebrow"><span className="pulse" /> ДОСТУП К ЛИЧНОМУ ДЕЛУ ОТКРЫТ</div>
         <h1>Кто окажется<br/><em>внутри бункера?</em></h1>
