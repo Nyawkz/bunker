@@ -87,7 +87,7 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
   const [origin, setOrigin] = useState("");
   const [qrOpen, setQrOpen] = useState(false);
   const isHost = !!room && room.hostId === localPlayerId;
-  const shareUrl = room ? `${origin}${basePath}/join?code=${encodeURIComponent(room.code)}` : "";
+  const shareUrl = room ? `${origin}${basePath}/join/?code=${encodeURIComponent(room.code)}` : "";
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -420,8 +420,8 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
       {room.status === "lobby" && <>
         <section className="game-panel">
           <div className="game-panel-head"><div><span className="small-label">ПРИГЛАШЕНИЕ</span><h2>Подключение игроков</h2></div><span className="room-code-large">{room.code}</span></div>
-          <div className="invite-row"><div><b>Ссылка для входа</b><span>{shareUrl || `${basePath}/join?code=${encodeURIComponent(room.code)}`}</span></div><button className="secondary" onClick={() => navigator.clipboard?.writeText(shareUrl)}>Копировать</button></div>
-          <div className="qr-placeholder"><button className="qr-open-button" onClick={() => setQrOpen(true)} aria-label="Открыть QR-код на весь экран"><img alt="QR-код комнаты" src={`https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(shareUrl || `${basePath}/join?code=${encodeURIComponent(room.code)}`)}`}/></button><span>Нажми на QR-код, чтобы увеличить его на весь экран</span></div>
+          <div className="invite-row"><div><b>Ссылка для входа</b><span>{shareUrl || `${basePath}/join/?code=${encodeURIComponent(room.code)}`}</span></div><button className="secondary" onClick={() => navigator.clipboard?.writeText(shareUrl)}>Копировать</button></div>
+          <div className="qr-placeholder"><button className="qr-open-button" onClick={() => setQrOpen(true)} aria-label="Открыть QR-код на весь экран"><img alt="QR-код комнаты" src={`https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(shareUrl || `${basePath}/join/?code=${encodeURIComponent(room.code)}`)}`}/></button><span>Нажми на QR-код, чтобы увеличить его на весь экран</span></div>
           {qrOpen && <div className="qr-lightbox" role="dialog" aria-modal="true" aria-label="QR-код приглашения" onClick={() => setQrOpen(false)}><button className="qr-lightbox-close" onClick={() => setQrOpen(false)} aria-label="Закрыть">×</button><div className="qr-lightbox-content" onClick={e => e.stopPropagation()}><span className="small-label">ПРИСОЕДИНИТЬСЯ К КОМНАТЕ</span><img alt="QR-код комнаты" src={`https://api.qrserver.com/v1/create-qr-code/?size=900x900&data=${encodeURIComponent(shareUrl)}`}/><strong>{room.code}</strong><p>Отсканируй камерой телефона</p></div></div>}
           <div className="player-list">{room.players.map((p,i)=><div className="player-row" key={p.id}><span className="player-number">{String(i+1).padStart(2,"0")}</span><b>{p.name}</b><span>{p.id === room.hostId ? "ВЕДУЩИЙ" : "В КОМНАТЕ"}</span>{isHost && p.id !== room.hostId && <button onClick={()=>setRoom({...room,players:room.players.filter(x=>x.id!==p.id)})}>Убрать</button>}</div>)}</div>
         </section>
@@ -472,12 +472,12 @@ export default function GameClient({ mode, code: routeCode = "" }: { mode: "crea
           {room.phase === "discussion" && <><p className="game-muted">Обсудите ситуацию и при желании раскройте характеристики своей карты в общей таблице ниже.</p>{isHost && <button className="primary" onClick={() => advanceGamePhase("voting")}>Начать голосование</button>}</>}
           {room.phase === "voting" && <p className="game-muted">Идёт голосование. Твоя карта остаётся доступна только тебе.</p>}
         </section>}
-        <section className="game-panel revealed-table-panel">{room.status !== "lobby" && <section className="game-panel revealed-table-panel">
+        {room.status !== "lobby" && <section className="game-panel revealed-table-panel">
           <div className="game-panel-head"><div><span className="small-label">ОБЩИЙ ДОСТУП</span><h2>Раскрытые факты</h2></div><span className="game-muted">Только то, чем игроки уже поделились</span></div>
           <div className="game-table-wrap"><table className="game-table"><thead><tr><th>Факт</th>{room.players.map(p=><th key={p.id} className={!p.alive?"is-out":""}>{p.name}{!p.alive&&<small>ИЗГНАН</small>}</th>)}</tr></thead><tbody>{CATEGORIES.filter(cat=>room.players.some(p=>!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key)))).map(cat=><tr key={cat.key}><th>{cat.label}</th>{room.players.map(p=>{const revealed=!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key));const rawValue=p.alive?room.revealedValues?.[p.id]?.[String(cat.key)]:p.character?.[cat.key];const value=rawValue!==undefined?asText(rawValue,cat.key):"—";return <td key={p.id} className={!p.alive?"is-out":revealed?"is-open":"is-closed"}>{revealed?value:"—"}</td>})}</tr>)}</tbody></table></div>
           {!CATEGORIES.some(cat=>room.players.some(p=>!p.alive||(room.revealedCards[p.id]??[]).includes(String(cat.key)))) && <p className="game-muted">Пока никто не раскрыл факты. Они появятся здесь после нажатия на карточку.</p>}
           {room.status==="finished"&&<div className="winner-note"><span className="small-label">СОСТАВ УБЕЖИЩА</span><h3>{alive.map(p=>p.name).join(", ")}</h3><p>Партия завершена. Все карты изгнанных игроков открыты.</p></div>}
-        </section>
+        </section>}
         <section className="game-panel"><div className="game-panel-head"><div><span className="small-label">ЖУРНАЛ</span><h2>Ход партии</h2></div></div><div className="game-log">{room.log.slice().reverse().map((line,i)=><p key={i}>{line}</p>)}</div></section>
       </>}
       {notice && room.status==="lobby" && <p className="game-notice">{notice}</p>}
