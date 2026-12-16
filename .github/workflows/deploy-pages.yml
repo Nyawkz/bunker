@@ -48,7 +48,6 @@ jobs:
           test -f out/sw.js
           test -f out/version.json
           test -f out/.nojekyll
-          test -f out/precache-manifest.json
       - name: Build offline asset manifest
         run: |
           node <<'NODE'
@@ -61,9 +60,10 @@ jobs:
             });
           }
           const excluded = new Set(["sw.js", "version.json", "precache-manifest.json"]);
-          const urls = walk("out").filter((file) => !excluded.has(file)).map((file) => "/bunker/" + file.replaceAll("\\\\", "/"));
+          const urls = walk("out").filter((file) => !excluded.has(file)).map((file) => "/bunker/" + file);
           fs.writeFileSync("out/precache-manifest.json", JSON.stringify(urls));
           NODE
+          test -f out/precache-manifest.json
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
