@@ -24,7 +24,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Configure GitHub Pages
@@ -49,6 +48,23 @@ jobs:
           test -f out/sw.js
           test -f out/version.json
           test -f out/.nojekyll
+          test -f out/precache-manifest.json
+      - name: Build offline asset manifest
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          function walk(dir, prefix = "") {
+            return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+              const relative = path.posix.join(prefix, entry.name);
+              return entry.isDirectory() ? walk(path.join(dir, entry.name), relative) : [relative];
+            });
+          }
+          const excluded = new Set(["sw.js", "version.json", "precache-manifest.json"]);
+          const urls = walk("out").filter((file) => !excluded.has(file)).map((file) => "/bunker/" + file.replaceAll("\\\\", "/"));
+          fs.writeFileSync("out/precache-manifest.json", JSON.stringify(urls));
+          NODE
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

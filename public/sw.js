@@ -6,11 +6,17 @@ const shellPaths = [`${basePath}/`, `${basePath}/catastrophes/`, `${basePath}/pl
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all(shellPaths.map(async path => {
+    let assets = [];
+    try {
+      const manifest = await fetch(`${basePath}/precache-manifest.json`, { cache: "no-store" });
+      if (manifest.ok) assets = await manifest.json();
+    } catch { /* The core routes are still cached below. */ }
+    const paths = [...new Set([...shellPaths, ...assets])];
+    await Promise.all(paths.map(async path => {
       try {
         const response = await fetch(path, { cache: "reload" });
         if (response.ok) await cache.put(path, response);
-      } catch { /* Offline installation should not fail because one route is unavailable. */ }
+      } catch { /* One missing asset must not block installation. */ }
     }));
     await self.skipWaiting();
   })());

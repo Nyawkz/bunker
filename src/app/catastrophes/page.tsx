@@ -62,7 +62,7 @@ export default function CatastrophesPage() {
     <main className="shell catastrophe-shell">
       <header className="topbar">
         <a className="brand" href={`${basePath}/`}><span className="brand-mark">S</span><span>SHELTER <b>SONARA</b></span></a>
-        <nav className="site-nav"><a href="/">Персонажи</a><a className="active" href={`${basePath}/catastrophes/`}>Катастрофы</a></nav>
+        <nav className="site-nav"><a href={`${basePath}/`}>Персонажи</a><a className="active" href={`${basePath}/catastrophes/`}>Катастрофы</a></nav>
       </header>
       <section className="hero catastrophe-hero">
         <div className="eyebrow"><span className="pulse" /> АРХИВ ГЛОБАЛЬНЫХ УГРОЗ</div>
